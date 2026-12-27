@@ -1,0 +1,88 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public site configuration including contact email and optional analytics metadata.",
+      "type": "object",
+      "properties": {
+        "contactEmail": { "type": "string", "maxLength": 160, "description": "Public contact email displayed on the contact page." },
+        "gaMeasurementId": { "type": "string", "maxLength": 40, "description": "Optional GA4 Measurement ID." },
+        "searchConsoleCode": { "type": "string", "maxLength": 120, "description": "Optional Search Console verification code." },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["contactEmail", "updatedAt", "updatedBy"]
+    },
+    "FeedSource": {
+      "title": "FeedSource",
+      "description": "Feed link configuration (JSON API, RSS/Atom XML, or web/media URL) managed strictly by admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "feedUrl": { "type": "string", "maxLength": 500 },
+        "format": { "type": "string", "enum": ["auto", "json", "rss"] },
+        "autoPublish": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "sectionId": { "type": "string", "maxLength": 100 },
+        "lastSyncedAt": { "type": "string", "format": "date-time" },
+        "lastSyncSummary": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "feedUrl", "format", "autoPublish", "active", "createdAt", "updatedAt"]
+    },
+    "Listing": {
+      "title": "Listing",
+      "description": "Published or draft content entry with optional images, video, and external link.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "feedId": { "type": "string", "maxLength": 100 },
+        "externalId": { "type": "string", "maxLength": 128 },
+        "externalUrl": { "type": "string", "maxLength": 500 },
+        "title": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "videoUrl": { "type": "string", "maxLength": 500 },
+        "mediaUrls": { "type": "array", "description": "Up to 8 HTTPS image URLs." },
+        "sectionId": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "status", "createdAt", "updatedAt"]
+    },
+    "Section": {
+      "title": "Section",
+      "description": "Custom admin-defined horizontal accordion section displayed on the Sudnoya home page.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "sortOrder", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Single public settings doc at /settings/public."
+    },
+    "/feedSources/{feedId}": {
+      "schema": { "$ref": "#/entities/FeedSource" },
+      "description": "Private admin-only feed link configurations."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/Listing" },
+      "description": "Content entries gated by draft/published status."
+    },
+    "/sections/{sectionId}": {
+      "schema": { "$ref": "#/entities/Section" },
+      "description": "Publicly readable custom sections managed strictly by admin."
+    }
+  }
+}

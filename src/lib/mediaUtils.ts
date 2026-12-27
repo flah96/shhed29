@@ -1,0 +1,179 @@
+export type VideoDescriptor =
+  | {
+      kind: 'iframe';
+      provider: 'youtube' | 'vimeo' | 'dailymotion' | 'facebook' | 'tiktok';
+      embedUrl: string;
+      thumbnailUrl: string;
+      originalUrl: string;
+    }
+  | {
+      kind: 'direct';
+      provider: 'video';
+      embedUrl: string;
+      thumbnailUrl: '';
+      originalUrl: string;
+    }
+  | {
+      kind: 'external';
+      provider: 'link';
+      embedUrl: '';
+      thumbnailUrl: '';
+      originalUrl: string;
+    };
+
+function extractYoutubeId(url: URL): string | null {
+  const host = url.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
+  let candidate = '';
+  if (host === 'youtu.be') {
+    candidate = url.pathname.split('/').filter(Boolean)[0] || '';
+  } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    if (url.pathname === '/watch') {
+      candidate = url.searchParams.get('v') || '';
+    } else {
+      const parts = url.pathname.split('/').filter(Boolean);
+      if (['embed', 'shorts', 'live', 'v'].includes(parts[0] || '')) {
+        candidate = parts[1] || '';
+      }
+    }
+  }
+  return /^[a-zA-Z0-9_-]{11}$/.test(candidate) ? candidate : null;
+}
+
+export function getVideoThumbnail(rawUrl: string | undefined): string {
+  const parsed = parseVideoUrl(rawUrl || '');
+  return parsed?.thumbnailUrl || '';
+}
+
+export function looksLikeVideoUrl(rawUrl: string | undefined): boolean {
+  const desc = parseVideoUrl(rawUrl || '');
+  return desc !== null && desc.kind !== 'external';
+}
+
+export function parseVideoUrl(rawUrl: string | undefined): VideoDescriptor | null {
+  const trimmed = (rawUrl || '').trim();
+  if (!trimmed || !trimmed.startsWith('https://') || trimmed.length > 500) {
+    return null;
+  }
+
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:') return null;
+
+  const host = url.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
+
+  // YouTube
+  const ytId = extractYoutubeId(url);
+  if (ytId) {
+    return {
+      kind: 'iframe',
+      provider: 'youtube',
+      embedUrl: `https://www.youtube-nocookie.com/embed/${ytId}`,
+      thumbnailUrl: `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`,
+      originalUrl: trimmed,
+    };
+  }
+
+  // Vimeo
+  if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+    const match = url.pathname.match(/\/(?:video\/)?(\d{5,15})(?:\/|$)/);
+    if (match) {
+      return {
+        kind: 'iframe',
+        provider: 'vimeo',
+        embedUrl: `https://player.vimeo.com/video/${match[1]}`,
+        thumbnailUrl: '',
+        originalUrl: trimmed,
+      };
+    }
+  }
+
+  // Dailymotion
+  if (host === 'dailymotion.com' || host === 'dai.ly') {
+    const match =
+      host === 'dai.ly'
+        ? url.pathname.match(/^\/([a-zA-Z0-9]+)$/)
+        : url.pathname.match(/\/video\/([a-zA-Z0-9]+)/);
+    if (match) {
+      return {
+        kind: 'iframe',
+        provider: 'dailymotion',
+        embedUrl: `https://www.dailymotion.com/embed/video/${match[1]}`,
+        thumbnailUrl: '',
+        originalUrl: trimmed,
+      };
+    }
+  }
+
+  // TikTok
+  if (host === 'tiktok.com') {
+    const match = url.pathname.match(/\/video\/(\d{8,25})/);
+    if (match) {
+      return {
+        kind: 'iframe',
+        provider: 'tiktok',
+        embedUrl: `https://www.tiktok.com/embed/v2/${match[1]}`,
+        thumbnailUrl: '',
+        originalUrl: trimmed,
+      };
+    }
+  }
+
+  // Facebook video
+  if (
+    host === 'facebook.com' ||
+    host === 'fb.watch' ||
+    host === 'web.facebook.com'
+  ) {
+    if (
+      host === 'fb.watch' ||
+      /\/(videos|reel|watch)\b/i.test(url.pathname) ||
+      url.searchParams.has('v')
+    ) {
+      return {
+        kind: 'iframe',
+        provider: 'facebook',
+        embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(trimmed)}&show_text=false`,
+        thumbnailUrl: '',
+        originalUrl: trimmed,
+      };
+    }
+  }
+
+  // Direct video files (mp4 / webm / ogg / m4v / mov)
+  if (/\.(mp4|webm|ogg|m4v|mov)$/i.test(url.pathname)) {
+    return {
+      kind: 'direct',
+      provider: 'video',
+      embedUrl: trimmed,
+      thumbnailUrl: '',
+      originalUrl: trimmed,
+    };
+  }
+
+  // Any other HTTPS video URL — show safe external playback link
+  return {
+    kind: 'external',
+    provider: 'link',
+    embedUrl: '',
+    thumbnailUrl: '',
+    originalUrl: trimmed,
+  };
+}
+
+export function findFirstVideoUrlInText(text: string): string {
+  if (!text) return '';
+  const regex = /https?:\/\/[^\s"'<>]+/gi;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(text)) !== null) {
+    let candidate = match[0].replace(/[).,;]+$/, '');
+    if (candidate.startsWith('http://')) {
+      candidate = `https://${candidate.slice(7)}`;
+    }
+    if (looksLikeVideoUrl(candidate)) return candidate;
+  }
+  return '';
+}

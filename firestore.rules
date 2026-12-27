@@ -1,0 +1,209 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && (
+          (
+            'email' in request.auth.token
+            && 'email_verified' in request.auth.token
+            && request.auth.token.email_verified == true
+            && request.auth.token.email == 'flahaljamry2@gmail.com'
+          )
+          || (
+            'phone_number' in request.auth.token
+            && request.auth.token.firebase.sign_in_provider == 'phone'
+            && request.auth.token.phone_number == '+249967455555'
+          )
+        );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSafeUrl(url) {
+      return url is string && url.size() <= 500 && (url == '' || url.matches('^https://.+'));
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['contactEmail', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly([
+          'contactEmail', 'gaMeasurementId', 'searchConsoleCode', 'updatedAt', 'updatedBy'
+        ])
+        && data.contactEmail is string && data.contactEmail.size() <= 160
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy.size() <= 128
+        && isOptionalString(data, 'gaMeasurementId', 40)
+        && isOptionalString(data, 'searchConsoleCode', 120);
+    }
+
+    function isValidFeedSource(data) {
+      return data.keys().hasAll([
+          'id', 'feedUrl', 'format', 'autoPublish', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'feedUrl', 'format', 'autoPublish', 'active', 'sectionId',
+          'lastSyncedAt', 'lastSyncSummary', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isSafeUrl(data.feedUrl)
+        && data.format in ['auto', 'json', 'rss']
+        && isOptionalString(data, 'sectionId', 100)
+        && data.autoPublish is bool
+        && data.active is bool
+        && (!('lastSyncedAt' in data) || data.lastSyncedAt == null || data.lastSyncedAt is timestamp)
+        && isOptionalString(data, 'lastSyncSummary', 240)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSection(data) {
+      return data.keys().hasAll(['id', 'name', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'sortOrder', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidListing(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'feedId', 'externalId', 'externalUrl',
+          'title', 'description', 'imageUrl', 'videoUrl', 'mediaUrls',
+          'sectionId', 'status', 'publishedAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isOptionalString(data, 'feedId', 100)
+        && isOptionalString(data, 'externalId', 128)
+        && isOptionalString(data, 'sectionId', 100)
+        && (!('externalUrl' in data) || isSafeUrl(data.externalUrl))
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isOptionalString(data, 'description', 3000)
+        && (!('imageUrl' in data) || isSafeUrl(data.imageUrl))
+        && (!('videoUrl' in data) || isSafeUrl(data.videoUrl))
+        && (!('mediaUrls' in data) || (
+          data.mediaUrls is list
+          && data.mediaUrls.size() <= 8
+          && (data.mediaUrls.size() == 0 || (data.mediaUrls[0] is string && data.mediaUrls[0].size() <= 500 && data.mediaUrls[0].matches('^https://.+')))
+        ))
+        && data.status in ['draft', 'published']
+        && (!('publishedAt' in data) || data.publishedAt == null || data.publishedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Site settings (only /settings/public is readable publicly)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'public' || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(settingId)
+        && isValidSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid;
+      allow update: if isAdmin()
+        && isValidId(settingId)
+        && isValidSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'contactEmail', 'gaMeasurementId', 'searchConsoleCode', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if false;
+    }
+
+    // Feed links (admin-only to protect private feed URLs)
+    match /feedSources/{feedId} {
+      allow get: if isAdmin() && isValidId(feedId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(feedId)
+        && isValidFeedSource(incoming())
+        && incoming().id == feedId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(feedId)
+        && isValidFeedSource(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'feedUrl', 'format', 'autoPublish', 'active', 'sectionId',
+          'lastSyncedAt', 'lastSyncSummary', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(feedId);
+    }
+
+    // Admin-defined horizontal sections (public read, admin-only write)
+    match /sections/{sectionId} {
+      allow get: if isValidId(sectionId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(sectionId)
+        && isValidSection(incoming())
+        && incoming().id == sectionId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(sectionId)
+        && isValidSection(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'sortOrder', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(sectionId);
+    }
+
+    // Published content entries (public read when published)
+    match /listings/{listingId} {
+      allow get: if isValidId(listingId) && (existing().status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(listingId)
+        && isValidListing(incoming())
+        && incoming().id == listingId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(listingId)
+        && isValidListing(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'feedId', 'externalId', 'externalUrl', 'title',
+          'description', 'imageUrl', 'videoUrl', 'mediaUrls', 'sectionId',
+          'status', 'publishedAt', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(listingId);
+    }
+  }
+}

@@ -101,7 +101,7 @@ export function HomePage() {
                       onClick={() => handleToggleSection(section.id)}
                       className={`flex-1 min-w-[130px] max-w-[220px] sm:min-w-[170px] px-5 py-4 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-3 cursor-pointer shadow-sm hover:shadow-md ${
                         isOpen
-                          ? 'bg-[#0B3B60] text-white border-[#0B3B60] ring-2 ring-[#F29C1F]/40 shadow-md'
+                          ? 'bg-[#0B3B60] text-white border-[#0B3B60] shadow-md'
                           : 'bg-white text-[#1E293B] border-[#E2E8F0] hover:border-[#0B3B60]/50'
                       }`}
                     >
@@ -109,7 +109,7 @@ export function HomePage() {
                         {section.name}
                       </span>
                       {isOpen ? (
-                        <ChevronUp className="w-4 h-4 text-[#F29C1F] shrink-0" />
+                        <ChevronUp className="w-4 h-4 text-white shrink-0" />
                       ) : (
                         <ChevronDown className="w-4 h-4 text-[#5B6B7F] shrink-0" />
                       )}

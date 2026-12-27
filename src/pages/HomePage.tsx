@@ -61,21 +61,30 @@ export function HomePage() {
         description="منصة سدنويا 2027"
       />
 
-      <section className="bg-white min-h-[60vh] flex flex-col justify-center">
-        <div className="sudnoya-container py-16 sm:py-24 space-y-10">
-          <div className="text-center">
+      <section className="bg-gradient-to-b from-[#F8FAFC] to-white min-h-[65vh] flex flex-col justify-center">
+        <div className="sudnoya-container py-10 sm:py-16 space-y-8 sm:space-y-10">
+          <div className="text-center space-y-2">
             <h1 className="text-4xl sm:text-6xl font-bold text-[#0B3B60] tracking-tight">
               سدنويا
             </h1>
           </div>
 
-          {!loading && sections.length > 0 ? (
-            <div className="space-y-4">
-              {/* Horizontal section cards row */}
+          {loading ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 max-w-4xl mx-auto">
+              {[1, 2, 3].map((n) => (
+                <div
+                  key={n}
+                  className="h-14 rounded-2xl bg-[#E2E8F0]/70 animate-pulse"
+                />
+              ))}
+            </div>
+          ) : sections.length > 0 ? (
+            <div className="space-y-5 max-w-5xl mx-auto">
+              {/* Responsive section cards grid so no card is clipped on mobile */}
               <div
                 role="tablist"
                 aria-label="أقسام الموقع"
-                className="flex flex-row items-stretch gap-3 overflow-x-auto pb-2"
+                className="flex flex-wrap items-stretch justify-center gap-3 sm:gap-4"
               >
                 {sections.map((section) => {
                   const isOpen = openSectionId === section.id;
@@ -87,10 +96,10 @@ export function HomePage() {
                       aria-selected={isOpen}
                       aria-expanded={isOpen}
                       onClick={() => handleToggleSection(section.id)}
-                      className={`shrink-0 min-w-[150px] sm:min-w-[190px] px-5 py-4 rounded border transition-colors flex items-center justify-between gap-3 cursor-pointer ${
+                      className={`flex-1 min-w-[130px] max-w-[220px] sm:min-w-[170px] px-5 py-4 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-3 cursor-pointer shadow-sm hover:shadow-md ${
                         isOpen
-                          ? 'bg-[#0B3B60] text-white border-[#0B3B60]'
-                          : 'bg-white text-[#1E293B] border-[#E2E8F0] hover:border-[#0B3B60]'
+                          ? 'bg-[#0B3B60] text-white border-[#0B3B60] ring-2 ring-[#F29C1F]/40 shadow-md'
+                          : 'bg-white text-[#1E293B] border-[#E2E8F0] hover:border-[#0B3B60]/50'
                       }`}
                     >
                       <span className="font-bold text-sm sm:text-base whitespace-nowrap">
@@ -106,12 +115,12 @@ export function HomePage() {
                 })}
               </div>
 
-              {/* Single expandable dropdown content directly underneath the horizontal cards */}
+              {/* Single expandable dropdown content directly underneath the cards */}
               {openSection ? (
                 <div
                   role="tabpanel"
                   aria-label={openSection.name}
-                  className="bg-[#F4F6F9] border border-[#E2E8F0] rounded p-5 sm:p-6 space-y-4"
+                  className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm"
                 >
                   <div className="flex items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
                     <h2 className="text-lg sm:text-xl font-bold text-[#0B3B60]">
@@ -120,7 +129,7 @@ export function HomePage() {
                     <button
                       type="button"
                       onClick={() => setOpenSectionId(null)}
-                      className="text-xs font-bold text-[#5B6B7F] hover:text-[#0B3B60] cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-lg bg-white border border-[#E2E8F0] text-xs font-bold text-[#5B6B7F] hover:text-[#0B3B60] hover:border-[#0B3B60]/40 transition-colors cursor-pointer"
                     >
                       إغلاق
                     </button>

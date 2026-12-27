@@ -4,9 +4,10 @@ import { parseVideoUrl } from '../lib/mediaUtils';
 interface Props {
   url: string;
   title: string;
+  allowExternalLink?: boolean;
 }
 
-export function VideoEmbed({ url, title }: Props) {
+export function VideoEmbed({ url, title, allowExternalLink = false }: Props) {
   const descriptor = parseVideoUrl(url);
   if (!descriptor) return null;
 
@@ -25,19 +26,21 @@ export function VideoEmbed({ url, title }: Props) {
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
-            sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+            sandbox="allow-scripts allow-same-origin allow-presentation"
             className="w-full h-full border-0"
           />
         </div>
-        <a
-          href={descriptor.originalUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B3B60] hover:underline"
-        >
-          <ExternalLink className="w-3.5 h-3.5" />
-          <span>فتح الفيديو في موقعه الأصلي</span>
-        </a>
+        {allowExternalLink ? (
+          <a
+            href={descriptor.originalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B3B60] hover:underline"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>فتح الفيديو في موقعه الأصلي</span>
+          </a>
+        ) : null}
       </div>
     );
   }
@@ -54,6 +57,17 @@ export function VideoEmbed({ url, title }: Props) {
         >
           متصفحك لا يدعم تشغيل الفيديو مباشرة.
         </video>
+      </div>
+    );
+  }
+
+  if (!allowExternalLink) {
+    return (
+      <div className="surface-muted p-4 sm:p-5 flex items-center gap-3">
+        <PlayCircle className="w-8 h-8 text-[#F29C1F] shrink-0" />
+        <p className="font-bold text-sm text-[#1E293B]">
+          الفيديو غير متاح للتشغيل المباشر داخل الموقع.
+        </p>
       </div>
     );
   }

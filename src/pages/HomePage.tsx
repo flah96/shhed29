@@ -62,13 +62,16 @@ export function HomePage() {
       />
 
       <section className="bg-gradient-to-b from-[#F8FAFC] to-white min-h-[65vh] flex flex-col justify-center">
-        <div className="sudnoya-container py-10 sm:py-16 space-y-8 sm:space-y-10">
-          <div className="text-center space-y-2">
-            <h1 className="text-4xl sm:text-6xl font-bold text-[#0B3B60] tracking-tight">
+        {/* Full-width horizontal banner matching the footer color */}
+        <div className="w-full bg-[#0B3B60] py-8 sm:py-10 text-center">
+          <div className="sudnoya-container">
+            <h1 className="text-4xl sm:text-6xl font-bold text-white tracking-tight">
               سدنويا
             </h1>
           </div>
+        </div>
 
+        <div className="sudnoya-container py-10 sm:py-12 space-y-8 sm:space-y-10">
           {loading ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 max-w-4xl mx-auto">
               {[1, 2, 3].map((n) => (

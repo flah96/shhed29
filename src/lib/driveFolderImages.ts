@@ -65,7 +65,18 @@ export async function fetchPublicDriveFolderImages(
       id: f.id,
       name: f.name || f.id,
       mimeType: f.mimeType || 'image/*',
-      url: `https://drive.google.com/uc?export=view&id=${encodeURIComponent(f.id)}`,
+      url: `https://drive.google.com/thumbnail?id=${encodeURIComponent(f.id)}&sz=w1600`,
       thumbnailUrl: `https://drive.google.com/thumbnail?id=${encodeURIComponent(f.id)}&sz=w1200`,
     }));
+}
+
+export async function fetchDriveImages(
+  folderUrlOrId: string,
+  pageSize = 100,
+): Promise<DriveImageItem[]> {
+  const apiKey = (import.meta.env.VITE_GOOGLE_DRIVE_API_KEY as string | undefined) || '';
+  if (!apiKey.trim()) {
+    throw new Error('VITE_GOOGLE_DRIVE_API_KEY غير مضبوط في متغيرات البيئة');
+  }
+  return fetchPublicDriveFolderImages(folderUrlOrId, apiKey, pageSize);
 }

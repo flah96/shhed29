@@ -39,6 +39,13 @@ function extractYoutubeId(url: URL): string | null {
   return /^[a-zA-Z0-9_-]{11}$/.test(candidate) ? candidate : null;
 }
 
+function extractTiktokVideoId(url: URL): string | null {
+  const match = url.pathname.match(/\/(?:video|photo)\/(\d{8,25})/);
+  if (match) return match[1];
+  const embedMatch = url.pathname.match(/\/embed\/(?:v2\/)?(\d{8,25})/);
+  return embedMatch ? embedMatch[1] : null;
+}
+
 export function getVideoThumbnail(rawUrl: string | undefined): string {
   const parsed = parseVideoUrl(rawUrl || '');
   return parsed?.thumbnailUrl || '';
@@ -109,13 +116,18 @@ export function parseVideoUrl(rawUrl: string | undefined): VideoDescriptor | nul
   }
 
   // TikTok
-  if (host === 'tiktok.com') {
-    const match = url.pathname.match(/\/video\/(\d{8,25})/);
-    if (match) {
+  if (
+    host === 'tiktok.com' ||
+    host.endsWith('.tiktok.com') ||
+    host === 'vm.tiktok.com' ||
+    host === 'vt.tiktok.com'
+  ) {
+    const tiktokId = extractTiktokVideoId(url);
+    if (tiktokId) {
       return {
         kind: 'iframe',
         provider: 'tiktok',
-        embedUrl: `https://www.tiktok.com/embed/v2/${match[1]}`,
+        embedUrl: `https://www.tiktok.com/embed/v2/${tiktokId}`,
         thumbnailUrl: '',
         originalUrl: trimmed,
       };

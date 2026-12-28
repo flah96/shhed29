@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Images, Play } from 'lucide-react';
+import { Images, Maximize2, Play } from 'lucide-react';
 import { getVideoThumbnail, parseVideoUrl } from '../lib/mediaUtils';
 import type { Listing } from '../types';
 import { ListingPlaceholder } from './ListingPlaceholder';
@@ -7,9 +7,10 @@ import { SmartImage } from './SmartImage';
 
 interface Props {
   listing: Listing;
+  onOpenFullscreen?: (listing: Listing) => void;
 }
 
-export function ListingCard({ listing }: Props) {
+export function ListingCard({ listing, onOpenFullscreen }: Props) {
   const thumb =
     listing.imageUrl ||
     listing.mediaUrls?.[0] ||
@@ -48,6 +49,23 @@ export function ListingCard({ listing }: Props) {
             className="w-full h-full"
           />
         )}
+
+        {thumb && onOpenFullscreen ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onOpenFullscreen(listing);
+            }}
+            aria-label="عرض الصورة بملء الشاشة"
+            className="absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold rounded bg-black/75 text-white cursor-pointer"
+          >
+            <Maximize2 className="w-3 h-3" />
+            <span>ملء الشاشة</span>
+          </button>
+        ) : null}
+
         {listing.videoUrl ? (
           <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded bg-[#0B3B60]/90 text-white">
             <Play className="w-3 h-3 fill-[#F29C1F] text-[#F29C1F]" />

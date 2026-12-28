@@ -16,16 +16,17 @@
 
 html[data-theme="dark"] {
   --bg-page: #0B1120;
-  --bg-muted: #111827;
-  --border-color: #1F2937;
-  --navy: #1D6FA5;
-  --navy-hover: #2585C4;
-  --navy-soft: #13293D;
+  --bg-muted: #131C31;
+  --border-color: #25334C;
+  --navy: #2563EB;
+  --navy-hover: #1D4ED8;
+  --navy-soft: #1E293B;
   --amber: #F29C1F;
   --amber-soft: #3B280A;
   --amber-ink: #FCD34D;
-  --ink: #F1F5F9;
-  --ink-muted: #94A3B8;
+  --ink: #FFFFFF;
+  --ink-muted: #CBD5E1;
+  color-scheme: dark;
 }
 
 @layer base {
@@ -81,13 +82,13 @@ html[data-theme="dark"] {
 
 /* Lightweight flat 2017 cards & controls — zero blur, zero heavy shadows */
 .card-flat {
-  background-color: var(--bg-page);
+  background-color: var(--bg-muted);
   border: 1px solid var(--border-color);
   border-radius: 8px;
 }
 
 .card-flat-hover {
-  background-color: var(--bg-page);
+  background-color: var(--bg-muted);
   border: 1px solid var(--border-color);
   border-radius: 8px;
   transition: border-color 0.15s ease;
@@ -138,15 +139,15 @@ html[data-theme="dark"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--bg-page);
-  color: var(--navy);
+  background-color: var(--bg-muted);
+  color: var(--ink);
   border: 1px solid var(--border-color);
   border-radius: 6px;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .btn-outline:hover {
-  background-color: var(--bg-muted);
+  background-color: var(--navy-soft);
   border-color: var(--navy);
 }
 
@@ -167,7 +168,7 @@ html[data-theme="dark"] {
 }
 
 .input-flat {
-  background-color: var(--bg-page);
+  background-color: var(--bg-muted);
   border: 1px solid var(--border-color);
   border-radius: 6px;
   color: var(--ink);
@@ -178,9 +179,50 @@ html[data-theme="dark"] {
   outline: none;
 }
 
+/* Full dark mode overrides for utility classes used across pages */
+html[data-theme="dark"] header,
+html[data-theme="dark"] main,
+html[data-theme="dark"] .bg-white {
+  background-color: var(--bg-page) !important;
+}
+
 html[data-theme="dark"] header {
-  background-color: var(--bg-muted);
-  border-color: var(--border-color);
+  background-color: var(--bg-muted) !important;
+  border-color: var(--border-color) !important;
+}
+
+html[data-theme="dark"] .card-flat,
+html[data-theme="dark"] .card-flat-hover,
+html[data-theme="dark"] .surface-muted {
+  background-color: var(--bg-muted) !important;
+  border-color: var(--border-color) !important;
+  color: #FFFFFF !important;
+}
+
+html[data-theme="dark"] .bg-\[\#F4F6F9\],
+html[data-theme="dark"] .bg-\[\#E8F1F8\] {
+  background-color: #1B263B !important;
+}
+
+html[data-theme="dark"] .border-\[\#E2E8F0\],
+html[data-theme="dark"] .border-\[\#CBD5E1\] {
+  border-color: var(--border-color) !important;
+}
+
+html[data-theme="dark"] .text-\[\#1E293B\],
+html[data-theme="dark"] .text-\[\#334155\],
+html[data-theme="dark"] .text-\[\#0B3B60\] {
+  color: #FFFFFF !important;
+}
+
+html[data-theme="dark"] .text-\[\#5B6B7F\] {
+  color: #CBD5E1 !important;
+}
+
+html[data-theme="dark"] .btn-outline {
+  background-color: #1B263B !important;
+  border-color: #334155 !important;
+  color: #FFFFFF !important;
 }
 
 /* Hide scrollbars cleanly for horizontal carousel */

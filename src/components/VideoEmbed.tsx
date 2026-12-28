@@ -19,7 +19,9 @@ export function VideoEmbed({ url, title, allowExternalLink = false }: Props) {
 
     return (
       <div className="space-y-2">
-        <div className={`${aspectClass} w-full rounded overflow-hidden bg-black`}>
+        <div
+          className={`${aspectClass} w-full rounded-lg overflow-hidden bg-[#0B1120] border border-[#25334C]`}
+        >
           <iframe
             src={descriptor.embedUrl}
             title={title}
@@ -28,7 +30,7 @@ export function VideoEmbed({ url, title, allowExternalLink = false }: Props) {
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
             sandbox="allow-scripts allow-same-origin allow-presentation"
-            className="w-full h-full border-0"
+            className="w-full h-full border-0 bg-[#0B1120]"
           />
         </div>
 
@@ -37,7 +39,7 @@ export function VideoEmbed({ url, title, allowExternalLink = false }: Props) {
             href={descriptor.originalUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B3B60] hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#60A5FA] hover:underline"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span>فتح الفيديو في موقعه الأصلي</span>
@@ -49,13 +51,13 @@ export function VideoEmbed({ url, title, allowExternalLink = false }: Props) {
 
   if (descriptor.kind === 'direct') {
     return (
-      <div className="rounded overflow-hidden bg-black">
+      <div className="rounded-lg overflow-hidden bg-[#0B1120] border border-[#25334C]">
         <video
           src={descriptor.embedUrl}
           controls
           playsInline
           preload="metadata"
-          className="w-full max-h-[520px]"
+          className="w-full max-h-[520px] bg-[#0B1120]"
         >
           متصفحك لا يدعم تشغيل الفيديو مباشرة.
         </video>

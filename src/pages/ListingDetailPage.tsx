@@ -98,7 +98,7 @@ export function ListingDetailPage() {
 
       <div className="sudnoya-container py-8 space-y-8">
         <nav aria-label="مسار التنقل" className="text-xs text-[#5B6B7F] flex flex-wrap items-center gap-2">
-          <Link to="/" className="hover:text-[#0B3B60]">الرئيسية</Link>
+          <Link to="/" className="hover:underline">الرئيسية</Link>
           <span aria-hidden="true">/</span>
           <span className="text-[#1E293B] font-medium truncate max-w-xs">{listing.title}</span>
         </nav>

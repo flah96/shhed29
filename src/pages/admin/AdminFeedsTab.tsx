@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Pencil, Plus, RefreshCw, Trash2, Upload, X } from 'lucide-react';
 import { FEED_FORMAT_LABELS } from '../../lib/constants';
-import { extractDriveFolderId, fetchDriveImages } from '../../lib/drive';
+import { extractDriveFolderId, fetchDriveImages } from '../../lib/driveFolderImages';
 import {
   fetchAndParseFeed,
   parseOfficialFeedContent,

@@ -31,22 +31,23 @@ export function SmartImage({
   }, [src, fallbackSrc]);
 
   const [candidateIndex, setCandidateIndex] = useState(0);
-  const [useNodeFallback, setUseNodeFallback] = useState(
-    candidates.length === 0 && Boolean(fallbackNode),
-  );
+  const [useNodeFallback, setUseNodeFallback] = useState(false);
   const [failedAll, setFailedAll] = useState(false);
 
   useEffect(() => {
     setCandidateIndex(0);
     setFailedAll(false);
-    setUseNodeFallback(candidates.length === 0 && Boolean(fallbackNode));
-  }, [candidates, fallbackNode]);
+    setUseNodeFallback(false);
+  }, [candidates]);
 
   if (useNodeFallback && fallbackNode) {
     return <>{fallbackNode}</>;
   }
 
   if (failedAll || candidates.length === 0) {
+    if (fallbackNode) {
+      return <>{fallbackNode}</>;
+    }
     return (
       <div
         role="img"

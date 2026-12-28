@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { FALLBACK_LISTING_IMAGE } from '../lib/constants';
+import { getImageCandidates, normalizeImageUrl } from '../lib/mediaUtils';
 
 interface SmartImageProps {
   src?: string;
@@ -20,30 +21,32 @@ export function SmartImage({
   loading = 'lazy',
   objectFit = 'cover',
 }: SmartImageProps) {
-  const cleanedSrc = src ? src.trim() : '';
-  const hasValidSrc = cleanedSrc.startsWith('https://');
-  const [currentSrc, setCurrentSrc] = useState(hasValidSrc ? cleanedSrc : fallbackSrc);
-  const [useNodeFallback, setUseNodeFallback] = useState(!hasValidSrc && Boolean(fallbackNode));
-  const [failedFallback, setFailedFallback] = useState(false);
+  const candidates = useMemo(() => {
+    const list = getImageCandidates(src);
+    const normalizedFallback = normalizeImageUrl(fallbackSrc) || fallbackSrc;
+    if (normalizedFallback && !list.includes(normalizedFallback)) {
+      list.push(normalizedFallback);
+    }
+    return list;
+  }, [src, fallbackSrc]);
+
+  const [candidateIndex, setCandidateIndex] = useState(0);
+  const [useNodeFallback, setUseNodeFallback] = useState(
+    candidates.length === 0 && Boolean(fallbackNode),
+  );
+  const [failedAll, setFailedAll] = useState(false);
 
   useEffect(() => {
-    const trimmed = src ? src.trim() : '';
-    const valid = trimmed.startsWith('https://');
-    if (!valid && fallbackNode) {
-      setUseNodeFallback(true);
-      setFailedFallback(false);
-      return;
-    }
-    setUseNodeFallback(false);
-    setCurrentSrc(valid ? trimmed : fallbackSrc);
-    setFailedFallback(false);
-  }, [src, fallbackSrc, fallbackNode]);
+    setCandidateIndex(0);
+    setFailedAll(false);
+    setUseNodeFallback(candidates.length === 0 && Boolean(fallbackNode));
+  }, [candidates, fallbackNode]);
 
   if (useNodeFallback && fallbackNode) {
     return <>{fallbackNode}</>;
   }
 
-  if (failedFallback) {
+  if (failedAll || candidates.length === 0) {
     return (
       <div
         role="img"
@@ -55,6 +58,8 @@ export function SmartImage({
     );
   }
 
+  const currentSrc = candidates[Math.min(candidateIndex, candidates.length - 1)];
+
   return (
     <img
       src={currentSrc}
@@ -63,12 +68,14 @@ export function SmartImage({
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => {
+        if (candidateIndex + 1 < candidates.length) {
+          setCandidateIndex((prev) => prev + 1);
+          return;
+        }
         if (fallbackNode) {
           setUseNodeFallback(true);
-        } else if (currentSrc !== fallbackSrc) {
-          setCurrentSrc(fallbackSrc);
         } else {
-          setFailedFallback(true);
+          setFailedAll(true);
         }
       }}
       className={`${objectFit === 'contain' ? 'object-contain' : 'object-cover'} ${className}`}

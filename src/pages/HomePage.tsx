@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ListingCard } from '../components/ListingCard';
+import { MediaViewerModal } from '../components/MediaViewerModal';
 import { SeoHead } from '../components/SeoHead';
 import {
   fetchPublishedListings,
@@ -13,6 +14,7 @@ export function HomePage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [openSectionId, setOpenSectionId] = useState<string | null>(null);
+  const [selectedMedia, setSelectedMedia] = useState<Listing | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -141,7 +143,11 @@ export function HomePage() {
                   {openSectionItems.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                       {openSectionItems.map((item) => (
-                        <ListingCard key={item.id} listing={item} />
+                        <ListingCard
+                          key={item.id}
+                          listing={item}
+                          onSelect={(chosen) => setSelectedMedia(chosen)}
+                        />
                       ))}
                     </div>
                   ) : (
@@ -155,6 +161,11 @@ export function HomePage() {
           ) : null}
         </div>
       </section>
+
+      <MediaViewerModal
+        item={selectedMedia}
+        onClose={() => setSelectedMedia(null)}
+      />
     </>
   );
 }

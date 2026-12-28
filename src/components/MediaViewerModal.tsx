@@ -1,28 +1,52 @@
 import { useEffect, useRef, useState } from 'react';
-import { GripHorizontal, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, GripHorizontal, X } from 'lucide-react';
 import type { Listing } from '../types';
 import { SmartImage } from './SmartImage';
 import { VideoEmbed } from './VideoEmbed';
 
 interface Props {
   item: Listing | null;
+  items?: Listing[];
+  onSelectItem?: (item: Listing) => void;
   onClose: () => void;
 }
 
-export function MediaViewerModal({ item, onClose }: Props) {
+export function MediaViewerModal({
+  item,
+  items = [],
+  onSelectItem,
+  onClose,
+}: Props) {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [swipeX, setSwipeX] = useState(0);
   const dragRef = useRef<{
     startX: number;
     startY: number;
     originX: number;
     originY: number;
   } | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const pushedHistoryRef = useRef(false);
+
+  const imageItems = items.filter((entry) => !entry.videoUrl);
+  const currentIndex = item
+    ? imageItems.findIndex((entry) => entry.id === item.id)
+    : -1;
+  const canNavigateImages =
+    Boolean(item && !item.videoUrl && onSelectItem && currentIndex !== -1 && imageItems.length > 1);
+
+  const goToIndex = (nextIndex: number) => {
+    if (!canNavigateImages || !onSelectItem) return;
+    const wrapped = (nextIndex + imageItems.length) % imageItems.length;
+    setSwipeX(0);
+    onSelectItem(imageItems[wrapped]);
+  };
 
   useEffect(() => {
     if (!item) return;
 
     setOffset({ x: 0, y: 0 });
+    setSwipeX(0);
     window.history.pushState({ mediaViewer: true }, '');
     pushedHistoryRef.current = true;
 
@@ -71,6 +95,36 @@ export function MediaViewerModal({ item, onClose }: Props) {
     dragRef.current = null;
   };
 
+  const handleImageTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!canNavigateImages || e.touches.length !== 1) return;
+    swipeStartRef.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+    };
+  };
+
+  const handleImageTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!swipeStartRef.current || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - swipeStartRef.current.x;
+    const dy = e.touches[0].clientY - swipeStartRef.current.y;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      setSwipeX(dx * 0.65);
+    }
+  };
+
+  const handleImageTouchEnd = () => {
+    if (!swipeStartRef.current) return;
+    const threshold = 65;
+    if (swipeX <= -threshold) {
+      goToIndex(currentIndex + 1);
+    } else if (swipeX >= threshold) {
+      goToIndex(currentIndex - 1);
+    } else {
+      setSwipeX(0);
+    }
+    swipeStartRef.current = null;
+  };
+
   if (!item) return null;
 
   const imageSrc = item.imageUrl || item.mediaUrls?.[0] || '';
@@ -81,7 +135,10 @@ export function MediaViewerModal({ item, onClose }: Props) {
       <div
         role="dialog"
         aria-modal="true"
-        className="fixed inset-0 z-50 bg-black flex items-center justify-center"
+        onTouchStart={handleImageTouchStart}
+        onTouchMove={handleImageTouchMove}
+        onTouchEnd={handleImageTouchEnd}
+        className="fixed inset-0 z-50 bg-black flex items-center justify-center overflow-hidden select-none"
       >
         <button
           type="button"
@@ -92,13 +149,49 @@ export function MediaViewerModal({ item, onClose }: Props) {
           <span>إغلاق</span>
         </button>
 
-        <SmartImage
-          src={imageSrc}
-          alt={item.title}
-          objectFit="contain"
-          loading="eager"
-          className="w-screen h-screen"
-        />
+        {canNavigateImages ? (
+          <div className="fixed top-4 left-4 z-20 bg-black/70 text-white px-3 py-1.5 rounded-lg text-xs font-bold tabular-nums">
+            {currentIndex + 1} / {imageItems.length}
+          </div>
+        ) : null}
+
+        {canNavigateImages ? (
+          <>
+            <button
+              type="button"
+              aria-label="الصورة السابقة"
+              onClick={() => goToIndex(currentIndex - 1)}
+              className="hidden sm:flex fixed right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/20 hover:bg-white/35 text-white items-center justify-center cursor-pointer"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              aria-label="الصورة التالية"
+              onClick={() => goToIndex(currentIndex + 1)}
+              className="hidden sm:flex fixed left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/20 hover:bg-white/35 text-white items-center justify-center cursor-pointer"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+          </>
+        ) : null}
+
+        <div
+          style={{
+            transform: `translate3d(${swipeX}px, 0, 0)`,
+            transition: swipeStartRef.current ? 'none' : 'transform 180ms ease-out',
+          }}
+          className="w-screen h-screen flex items-center justify-center"
+        >
+          <SmartImage
+            key={item.id}
+            src={imageSrc}
+            alt={item.title}
+            objectFit="contain"
+            loading="eager"
+            className="w-screen h-screen"
+          />
+        </div>
       </div>
     );
   }

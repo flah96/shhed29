@@ -12,15 +12,15 @@ export function VideoEmbed({ url, title, allowExternalLink = false }: Props) {
   if (!descriptor) return null;
 
   if (descriptor.kind === 'iframe') {
-    const aspectClass =
-      descriptor.provider === 'tiktok'
-        ? 'aspect-[9/16] max-w-sm mx-auto'
-        : 'aspect-video';
+    const isTikTok = descriptor.provider === 'tiktok';
+    const aspectClass = isTikTok
+      ? 'aspect-[9/16] max-w-sm mx-auto'
+      : 'aspect-video';
 
     return (
       <div className="space-y-2">
         <div
-          className={`${aspectClass} w-full rounded-lg overflow-hidden bg-[#0B1120] border border-[#25334C]`}
+          className={`${aspectClass} w-full rounded-lg overflow-hidden bg-[#0B1120] border border-[#25334C] relative`}
         >
           <iframe
             src={descriptor.embedUrl}
@@ -30,7 +30,11 @@ export function VideoEmbed({ url, title, allowExternalLink = false }: Props) {
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
             sandbox="allow-scripts allow-same-origin allow-presentation"
-            className="w-full h-full border-0 bg-[#0B1120]"
+            className={
+              isTikTok
+                ? 'w-full h-full border-0 bg-[#0B1120] scale-[1.08] origin-top'
+                : 'w-full h-full border-0 bg-[#0B1120]'
+            }
           />
         </div>
 
@@ -39,9 +43,9 @@ export function VideoEmbed({ url, title, allowExternalLink = false }: Props) {
             href={descriptor.originalUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#60A5FA] hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FFFFFF] hover:underline"
           >
-            <ExternalLink className="w-3.5 h-3.5" />
+            <ExternalLink className="w-3.5 h-3.5 text-[#FFFFFF]" />
             <span>فتح الفيديو في موقعه الأصلي</span>
           </a>
         ) : null}
@@ -68,8 +72,8 @@ export function VideoEmbed({ url, title, allowExternalLink = false }: Props) {
   if (!allowExternalLink) {
     return (
       <div className="surface-muted p-4 sm:p-5 flex items-center gap-3">
-        <PlayCircle className="w-8 h-8 text-[#F29C1F] shrink-0" />
-        <p className="font-bold text-sm text-[#1E293B]">
+        <PlayCircle className="w-8 h-8 text-[#FFFFFF] shrink-0" />
+        <p className="font-bold text-sm text-[#FFFFFF]">
           الفيديو غير متاح للتشغيل المباشر داخل الموقع.
         </p>
       </div>
@@ -81,18 +85,18 @@ export function VideoEmbed({ url, title, allowExternalLink = false }: Props) {
       href={descriptor.originalUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="surface-muted p-4 sm:p-5 flex items-center justify-between gap-3 hover:border-[#0B3B60] transition-colors"
+      className="surface-muted p-4 sm:p-5 flex items-center justify-between gap-3 hover:border-[#FFFFFF] transition-colors"
     >
       <div className="flex items-center gap-3 min-w-0">
-        <PlayCircle className="w-8 h-8 text-[#F29C1F] shrink-0" />
+        <PlayCircle className="w-8 h-8 text-[#FFFFFF] shrink-0" />
         <div className="min-w-0">
-          <p className="font-bold text-sm text-[#1E293B] truncate">مشاهدة الفيديو</p>
-          <p className="text-xs text-[#5B6B7F] truncate font-latin" dir="ltr">
+          <p className="font-bold text-sm text-[#FFFFFF] truncate">مشاهدة الفيديو</p>
+          <p className="text-xs text-[#CBD5E1] truncate font-latin" dir="ltr">
             {descriptor.originalUrl}
           </p>
         </div>
       </div>
-      <ExternalLink className="w-4 h-4 text-[#0B3B60] shrink-0" />
+      <ExternalLink className="w-4 h-4 text-[#FFFFFF] shrink-0" />
     </a>
   );
 }

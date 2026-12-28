@@ -13,7 +13,10 @@ export function VideoEmbed({ url, title, allowExternalLink = false }: Props) {
 
   if (descriptor.kind === 'iframe') {
     const aspectClass =
-      descriptor.provider === 'tiktok' ? 'aspect-[9/16] max-w-sm mx-auto' : 'aspect-video';
+      descriptor.provider === 'tiktok'
+        ? 'aspect-[9/16] max-w-sm mx-auto'
+        : 'aspect-video';
+
     return (
       <div className="space-y-2">
         <div className={`${aspectClass} w-full rounded overflow-hidden bg-black`}>
@@ -28,6 +31,7 @@ export function VideoEmbed({ url, title, allowExternalLink = false }: Props) {
             className="w-full h-full border-0"
           />
         </div>
+
         {allowExternalLink ? (
           <a
             href={descriptor.originalUrl}

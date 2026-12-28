@@ -61,11 +61,11 @@ export function HomePage() {
         description="منصة سدنويا 2027"
       />
 
-      <section className="bg-gradient-to-b from-[#F8FAFC] to-white min-h-[65vh] flex flex-col justify-center">
-        {/* Full-width horizontal banner matching the footer color */}
+      <section className="bg-gradient-to-b from-[#F8FAFC] to-white flex flex-col">
+        {/* Full-width horizontal banner directly under the header */}
         <div className="w-full bg-[#0B3B60] py-8 sm:py-10 text-center">
           <div className="sudnoya-container">
-            <h1 className="text-4xl sm:text-6xl font-bold text-white tracking-tight">
+            <h1 className="text-4xl sm:text-6xl font-bold !text-white tracking-tight">
               سدنويا
             </h1>
           </div>

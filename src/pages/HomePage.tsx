@@ -75,8 +75,8 @@ export function HomePage() {
 
         <div className="sudnoya-container py-10 sm:py-12 space-y-8 sm:space-y-10">
           {loading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 max-w-4xl mx-auto">
-              {[1, 2, 3].map((n) => (
+            <div className="grid grid-cols-4 gap-2 sm:gap-4 max-w-4xl mx-auto">
+              {[1, 2, 3, 4].map((n) => (
                 <div
                   key={n}
                   className="h-14 rounded-2xl bg-[#E2E8F0]/70 animate-pulse"
@@ -125,7 +125,7 @@ export function HomePage() {
                 <div
                   role="tabpanel"
                   aria-label={openSection.name}
-                  className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm"
+                  className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-3 sm:p-6 space-y-4 shadow-sm"
                 >
                   <div className="flex items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
                     <h2 className="text-lg sm:text-xl font-bold text-[#0B3B60]">
@@ -141,7 +141,7 @@ export function HomePage() {
                   </div>
 
                   {openSectionItems.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-4 gap-2 sm:gap-4">
                       {openSectionItems.map((item) => (
                         <ListingCard
                           key={item.id}

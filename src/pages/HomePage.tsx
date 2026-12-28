@@ -164,6 +164,8 @@ export function HomePage() {
 
       <MediaViewerModal
         item={selectedMedia}
+        items={openSectionItems}
+        onSelectItem={(chosen) => setSelectedMedia(chosen)}
         onClose={() => setSelectedMedia(null)}
       />
     </>

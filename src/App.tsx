@@ -1,12 +1,11 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { AuthProvider } from './context/AuthContext';
 import { CatalogProvider } from './context/CatalogContext';
 import { AdminPage } from './pages/AdminPage';
 import { HomePage } from './pages/HomePage';
-import { ListingDetailPage } from './pages/ListingDetailPage';
 import { ListingsPage } from './pages/ListingsPage';
 import { AboutPage, ContactPage, PrivacyPage } from './pages/StaticPages';
 
@@ -29,7 +28,7 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/listings" element={<ListingsPage />} />
-                <Route path="/listings/:id" element={<ListingDetailPage />} />
+                <Route path="/listings/:id" element={<Navigate to="/" replace />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/contact" element={<ContactPage />} />
                 <Route path="/privacy" element={<PrivacyPage />} />

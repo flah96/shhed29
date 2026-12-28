@@ -191,7 +191,7 @@ export function ListingDetailPage() {
         {related.length > 0 ? (
           <section className="space-y-4">
             <h2 className="text-xl font-bold text-[#1E293B]">محتوى مشابه</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               {related.map((item) => (
                 <ListingCard key={item.id} listing={item} />
               ))}

@@ -229,14 +229,44 @@ html[data-theme="dark"] .btn-outline {
   color: #FFFFFF !important;
 }
 
-/* Remove yellow tints in icons/text across the site in favor of white */
-[class*="text-[#F29C1F]"],
-[class*="text-amber"],
-[class*="text-yellow"],
-.text-\[\#F29C1F\],
-.text-\[\#FCD34D\],
-.text-\[\#8C5100\] {
+/* Force any yellow/amber icons, triangles, SVGs, and badges to pure white */
+[class*="amber"],
+[class*="yellow"],
+[class*="F29C1F"],
+[class*="FCD34D"],
+[class*="8C5100"],
+[class*="DF8B10"],
+[class*="E08D14"] {
   color: #FFFFFF !important;
+}
+
+svg[class*="amber"],
+svg[class*="yellow"],
+svg[class*="F29C1F"],
+svg[class*="FCD34D"],
+[class*="amber"] svg,
+[class*="yellow"] svg,
+[class*="F29C1F"] svg,
+svg .text-amber-400,
+svg .text-amber-500,
+svg .text-yellow-400,
+svg .text-yellow-500 {
+  color: #FFFFFF !important;
+  fill: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+svg path[fill="#F29C1F"],
+svg path[fill="#f29c1f"],
+svg path[fill="#F59E0B"],
+svg path[fill="#f59e0b"],
+svg path[fill="#FBBF24"],
+svg path[fill="#fbbf24"],
+svg polygon[fill="#F29C1F"],
+svg polygon[fill="#f29c1f"],
+svg polygon[fill="#F59E0B"],
+svg polygon[fill="#FBBF24"] {
+  fill: #FFFFFF !important;
 }
 
 /* Remove white frame around TikTok / external embed containers in dark mode */

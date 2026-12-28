@@ -53,25 +53,45 @@ function isGoogleDriveFolderUrl(url: string): boolean {
   return /drive\.google\.com\/drive\/folders\//i.test(url.trim());
 }
 
+function buildDriveImageUrls(fileId: string, preferredUrl?: string): string[] {
+  const candidates = [
+    preferredUrl?.trim(),
+    `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w1600`,
+    `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}=w1600`,
+    `https://drive.google.com/uc?export=view&id=${encodeURIComponent(fileId)}`,
+  ].filter((u): u is string => Boolean(u));
+
+  return Array.from(new Set(candidates));
+}
+
 async function loadFeedItems(source: FeedSource): Promise<Listing[]> {
   if (isGoogleDriveFolderUrl(source.feedUrl)) {
     const folderId = extractDriveFolderId(source.feedUrl);
     const images = await fetchDriveImages(folderId);
     const now = Date.now();
 
-    return images.map((img, index) => ({
-      id: sanitizeId(`gdrive-${source.id}-${img.id}`),
-      feedId: source.id,
-      sectionId: source.sectionId || '',
-      title: img.name.replace(/\.[^.]+$/, '') || `صورة ${index + 1}`,
-      description: `صورة مجلوبة من Google Drive (${img.name})`,
-      image: img.url,
-      images: [img.url],
-      url: `https://drive.google.com/file/d/${img.id}/view`,
-      status: source.autoPublish ? 'published' : 'draft',
-      createdAt: now,
-      updatedAt: now,
-    })) as unknown as Listing[];
+    return images.map((img, index) => {
+      const urls = buildDriveImageUrls(img.id, img.thumbnailUrl || img.url);
+      const primaryUrl = urls[0] || '';
+      const cleanTitle = img.name.replace(/\.[^.]+$/, '') || `صورة ${index + 1}`;
+
+      return {
+        id: sanitizeId(`gdrive-${source.id}-${img.id}`),
+        feedId: source.id,
+        sectionId: source.sectionId || '',
+        title: cleanTitle,
+        description: `صورة مجلوبة من Google Drive (${img.name})`,
+        image: primaryUrl,
+        imageUrl: primaryUrl,
+        thumbnailUrl: img.thumbnailUrl || primaryUrl,
+        images: urls,
+        imageCandidates: urls,
+        url: `https://drive.google.com/file/d/${img.id}/view`,
+        status: source.autoPublish ? 'published' : 'draft',
+        createdAt: now,
+        updatedAt: now,
+      };
+    }) as unknown as Listing[];
   }
 
   return fetchAndParseFeed(source);

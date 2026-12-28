@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Pencil, Plus, RefreshCw, Trash2, Upload, X } from 'lucide-react';
 import { FEED_FORMAT_LABELS } from '../../lib/constants';
+import { extractDriveFolderId, fetchDriveImages } from '../../lib/drive';
 import {
   fetchAndParseFeed,
   parseOfficialFeedContent,
@@ -46,6 +47,34 @@ function emptyFeedForm(defaultSectionId = ''): FeedForm {
     autoPublish: true,
     active: true,
   };
+}
+
+function isGoogleDriveFolderUrl(url: string): boolean {
+  return /drive\.google\.com\/drive\/folders\//i.test(url.trim());
+}
+
+async function loadFeedItems(source: FeedSource): Promise<Listing[]> {
+  if (isGoogleDriveFolderUrl(source.feedUrl)) {
+    const folderId = extractDriveFolderId(source.feedUrl);
+    const images = await fetchDriveImages(folderId);
+    const now = Date.now();
+
+    return images.map((img, index) => ({
+      id: sanitizeId(`gdrive-${source.id}-${img.id}`),
+      feedId: source.id,
+      sectionId: source.sectionId || '',
+      title: img.name.replace(/\.[^.]+$/, '') || `صورة ${index + 1}`,
+      description: `صورة مجلوبة من Google Drive (${img.name})`,
+      image: img.url,
+      images: [img.url],
+      url: `https://drive.google.com/file/d/${img.id}/view`,
+      status: source.autoPublish ? 'published' : 'draft',
+      createdAt: now,
+      updatedAt: now,
+    })) as unknown as Listing[];
+  }
+
+  return fetchAndParseFeed(source);
 }
 
 export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }: Props) {
@@ -122,7 +151,7 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
           updatedAt: null,
         };
         try {
-          const parsed = await fetchAndParseFeed(savedSource);
+          const parsed = await loadFeedItems(savedSource);
           if (parsed.length === 0) {
             const msg = 'الرابط يعمل لكنه لا يحتوي على أي محتوى حالياً.';
             await recordFeedSyncError(savedId, msg);
@@ -171,7 +200,7 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
     const label = getFeedDisplayLabel(f.feedUrl, f.id);
     setSyncingId(f.id);
     try {
-      const parsed = await fetchAndParseFeed(f);
+      const parsed = await loadFeedItems(f);
       if (parsed.length === 0) {
         const msg = 'الرابط يعمل لكنه لا يحتوي على أي محتوى حالياً.';
         await recordFeedSyncError(f.id, msg).catch(() => {});
@@ -208,7 +237,7 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
     let failed = 0;
     for (const f of activeFeeds) {
       try {
-        const parsed = await fetchAndParseFeed(f);
+        const parsed = await loadFeedItems(f);
         if (parsed.length === 0) {
           await recordFeedSyncError(f.id, 'الرابط يعمل لكنه لا يحتوي على محتوى حالياً.').catch(() => {});
           continue;

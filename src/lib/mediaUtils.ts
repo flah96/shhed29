@@ -39,6 +39,15 @@ function extractYoutubeId(url: URL): string | null {
   return /^[a-zA-Z0-9_-]{11}$/.test(candidate) ? candidate : null;
 }
 
+function extractYoutubePlaylistId(url: URL): string | null {
+  const host = url.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
+  if (!['youtube.com', 'youtube-nocookie.com', 'youtu.be'].includes(host)) {
+    return null;
+  }
+  const listParam = (url.searchParams.get('list') || '').trim();
+  return /^[a-zA-Z0-9_-]{10,64}$/.test(listParam) ? listParam : null;
+}
+
 function extractTiktokVideoId(url: URL): string | null {
   const match = url.pathname.match(/\/(?:video|photo)\/(\d{8,25})/);
   if (match) return match[1];
@@ -83,12 +92,25 @@ export function parseVideoUrl(rawUrl: string | undefined): VideoDescriptor | nul
   const host = url.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
 
   const ytId = extractYoutubeId(url);
+  const ytPlaylistId = extractYoutubePlaylistId(url);
   if (ytId) {
+    const listQuery = ytPlaylistId
+      ? `?list=${encodeURIComponent(ytPlaylistId)}`
+      : '';
     return {
       kind: 'iframe',
       provider: 'youtube',
-      embedUrl: `https://www.youtube-nocookie.com/embed/${ytId}`,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${ytId}${listQuery}`,
       thumbnailUrl: `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`,
+      originalUrl: trimmed,
+    };
+  }
+  if (ytPlaylistId) {
+    return {
+      kind: 'iframe',
+      provider: 'youtube',
+      embedUrl: `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(ytPlaylistId)}`,
+      thumbnailUrl: '',
       originalUrl: trimmed,
     };
   }

@@ -179,11 +179,13 @@ html[data-theme="dark"] {
   outline: none;
 }
 
-/* Full dark mode overrides for utility classes used across pages */
+/* Full dark mode overrides across pages, gradients, panels, and borders */
 html[data-theme="dark"] header,
 html[data-theme="dark"] main,
+html[data-theme="dark"] section,
 html[data-theme="dark"] .bg-white {
   background-color: var(--bg-page) !important;
+  background-image: none !important;
 }
 
 html[data-theme="dark"] header {
@@ -199,9 +201,11 @@ html[data-theme="dark"] .surface-muted {
   color: #FFFFFF !important;
 }
 
+html[data-theme="dark"] .bg-\[\#F8FAFC\],
 html[data-theme="dark"] .bg-\[\#F4F6F9\],
 html[data-theme="dark"] .bg-\[\#E8F1F8\] {
-  background-color: #1B263B !important;
+  background-color: var(--bg-muted) !important;
+  background-image: none !important;
 }
 
 html[data-theme="dark"] .border-\[\#E2E8F0\],

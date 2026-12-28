@@ -86,6 +86,7 @@ export function ListingDetailPage() {
     ...(listing.mediaUrls || []).filter((u) => u && u !== listing.imageUrl),
   ];
   const hasVideo = Boolean(listing.videoUrl);
+  const showImageColumn = !hasVideo && allImages.length > 0;
 
   return (
     <>
@@ -108,48 +109,40 @@ export function ListingDetailPage() {
           ) : null}
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {!hasVideo || allImages.length > 0 ? (
+            {showImageColumn ? (
               <div className="lg:col-span-5 space-y-3">
-                {allImages.length > 0 ? (
-                  <>
-                    <div className="aspect-[4/3] rounded overflow-hidden border border-[#E2E8F0] bg-[#F4F6F9]">
-                      <SmartImage
-                        src={allImages[0]}
-                        alt={listing.title}
-                        fallbackNode={<ListingPlaceholder />}
-                        className="w-full h-full"
-                      />
-                    </div>
-                    {allImages.length > 1 ? (
-                      <div className="grid grid-cols-3 gap-2">
-                        {allImages.slice(1).map((img, idx) => (
-                          <a
-                            key={`${img}-${idx}`}
-                            href={img}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="aspect-[4/3] rounded overflow-hidden border border-[#E2E8F0] bg-[#F4F6F9] hover:border-[#0B3B60]"
-                          >
-                            <SmartImage
-                              src={img}
-                              alt={`${listing.title} - صورة ${idx + 2}`}
-                              fallbackNode={<ListingPlaceholder compact />}
-                              className="w-full h-full"
-                            />
-                          </a>
-                        ))}
-                      </div>
-                    ) : null}
-                  </>
-                ) : (
-                  <div className="aspect-[4/3] rounded overflow-hidden border border-[#E2E8F0] bg-[#F4F6F9]">
-                    <ListingPlaceholder />
+                <div className="aspect-[4/3] rounded overflow-hidden border border-[#E2E8F0] bg-[#F4F6F9]">
+                  <SmartImage
+                    src={allImages[0]}
+                    alt={listing.title}
+                    fallbackNode={<ListingPlaceholder />}
+                    className="w-full h-full"
+                  />
+                </div>
+                {allImages.length > 1 ? (
+                  <div className="grid grid-cols-3 gap-2">
+                    {allImages.slice(1).map((img, idx) => (
+                      <a
+                        key={`${img}-${idx}`}
+                        href={img}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="aspect-[4/3] rounded overflow-hidden border border-[#E2E8F0] bg-[#F4F6F9] hover:border-[#0B3B60]"
+                      >
+                        <SmartImage
+                          src={img}
+                          alt={`${listing.title} - صورة ${idx + 2}`}
+                          fallbackNode={<ListingPlaceholder compact />}
+                          className="w-full h-full"
+                        />
+                      </a>
+                    ))}
                   </div>
-                )}
+                ) : null}
               </div>
             ) : null}
 
-            <div className={`${!hasVideo || allImages.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'} flex flex-col gap-4`}>
+            <div className={`${showImageColumn ? 'lg:col-span-7' : 'lg:col-span-12'} flex flex-col gap-4`}>
               <h1 className="text-2xl sm:text-3xl font-bold text-[#1E293B] leading-snug">
                 {listing.title}
               </h1>

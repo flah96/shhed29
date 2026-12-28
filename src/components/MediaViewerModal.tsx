@@ -59,7 +59,7 @@ export function MediaViewerModal({
     return () => {
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [item, onClose]);
+  }, [item?.id, onClose]);
 
   const closeViewer = () => {
     if (pushedHistoryRef.current) {
@@ -200,11 +200,11 @@ export function MediaViewerModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-3"
+      className="fixed top-14 sm:top-16 inset-x-0 z-50 pointer-events-none px-2.5 sm:px-4"
     >
       <div
         style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }}
-        className="pointer-events-auto w-full max-w-md bg-[#0F172A] border border-white/20 rounded-xl overflow-hidden shadow-2xl touch-none"
+        className="pointer-events-auto w-full max-w-2xl mx-auto bg-[#0F172A] border border-white/20 rounded-xl overflow-hidden shadow-2xl touch-none"
       >
         <div
           onPointerDown={handlePointerDown}
@@ -213,10 +213,6 @@ export function MediaViewerModal({
           onPointerCancel={handlePointerUp}
           className="flex items-center justify-between gap-2 px-3 py-2 bg-[#111827] text-white cursor-grab active:cursor-grabbing select-none"
         >
-          <div className="flex items-center gap-2 min-w-0">
-            <GripHorizontal className="w-4 h-4 text-white/70 shrink-0" />
-            <h3 className="text-xs sm:text-sm font-bold truncate">{item.title}</h3>
-          </div>
           <button
             type="button"
             onClick={closeViewer}
@@ -225,6 +221,11 @@ export function MediaViewerModal({
             <X className="w-3.5 h-3.5" />
             <span>إغلاق</span>
           </button>
+
+          <div className="flex items-center gap-2 min-w-0">
+            <h3 className="text-xs sm:text-sm font-bold truncate">{item.title}</h3>
+            <GripHorizontal className="w-4 h-4 text-white/70 shrink-0" />
+          </div>
         </div>
 
         <div className="aspect-video w-full bg-black">

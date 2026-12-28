@@ -7,9 +7,9 @@
   --navy: #0B3B60;
   --navy-hover: #082D49;
   --navy-soft: #E8F1F8;
-  --amber: #F29C1F;
-  --amber-soft: #FFF3DC;
-  --amber-ink: #8C5100;
+  --amber: #FFFFFF;
+  --amber-soft: #E8F1F8;
+  --amber-ink: #FFFFFF;
   --ink: #1E293B;
   --ink-muted: #5B6B7F;
 }
@@ -21,9 +21,9 @@ html[data-theme="dark"] {
   --navy: #2563EB;
   --navy-hover: #1D4ED8;
   --navy-soft: #1E293B;
-  --amber: #F29C1F;
-  --amber-soft: #3B280A;
-  --amber-ink: #FCD34D;
+  --amber: #FFFFFF;
+  --amber-soft: #1E293B;
+  --amber-ink: #FFFFFF;
   --ink: #FFFFFF;
   --ink-muted: #CBD5E1;
   color-scheme: dark;
@@ -124,15 +124,15 @@ html[data-theme="dark"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--amber);
-  color: #1E293B;
-  border: 1px solid #DF8B10;
+  background-color: #FFFFFF;
+  color: #0B1120;
+  border: 1px solid var(--border-color);
   border-radius: 6px;
   transition: background-color 0.15s ease;
 }
 
 .btn-amber:hover {
-  background-color: #E08D14;
+  background-color: #E2E8F0;
 }
 
 .btn-outline {
@@ -161,8 +161,8 @@ html[data-theme="dark"] {
 
 .heading-highlight-amber {
   display: inline-block;
-  background-color: var(--amber-soft);
-  color: var(--amber-ink);
+  background-color: var(--navy-soft);
+  color: #FFFFFF;
   padding: 2px 10px;
   border-radius: 4px;
 }
@@ -226,6 +226,16 @@ html[data-theme="dark"] .text-\[\#5B6B7F\] {
 html[data-theme="dark"] .btn-outline {
   background-color: #1B263B !important;
   border-color: #334155 !important;
+  color: #FFFFFF !important;
+}
+
+/* Remove yellow tints in icons/text across the site in favor of white */
+[class*="text-[#F29C1F]"],
+[class*="text-amber"],
+[class*="text-yellow"],
+.text-\[\#F29C1F\],
+.text-\[\#FCD34D\],
+.text-\[\#8C5100\] {
   color: #FFFFFF !important;
 }
 

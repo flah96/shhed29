@@ -315,7 +315,7 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
           className="btn-amber px-3.5 py-2 text-xs font-bold gap-1.5 cursor-pointer"
         >
           <Video className="w-3.5 h-3.5" />
-          فيديو (يوتيوب أو غيره)
+          فيديو (يوتيوب أو تيك توك)
         </button>
       </div>
 
@@ -396,7 +396,7 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
                 dir="ltr"
                 value={editing.videoUrl}
                 onChange={(e) => setEditing({ ...editing, videoUrl: e.target.value })}
-                placeholder="https://www.youtube.com/watch?v=..."
+                placeholder="https://www.youtube.com/watch?v=... أو https://www.tiktok.com/@user/video/..."
                 className="input-flat w-full px-3.5 py-2 text-sm font-latin"
               />
             </label>

@@ -179,7 +179,7 @@ html[data-theme="dark"] {
   outline: none;
 }
 
-/* Full dark mode overrides across pages, gradients, panels, and borders */
+/* Full dark mode overrides across pages, gradients, panels, and embeds */
 html[data-theme="dark"] header,
 html[data-theme="dark"] main,
 html[data-theme="dark"] section,
@@ -227,6 +227,15 @@ html[data-theme="dark"] .btn-outline {
   background-color: #1B263B !important;
   border-color: #334155 !important;
   color: #FFFFFF !important;
+}
+
+/* Remove white frame around TikTok / external embed containers in dark mode */
+html[data-theme="dark"] iframe,
+html[data-theme="dark"] .tiktok-embed,
+html[data-theme="dark"] [data-embed],
+html[data-theme="dark"] [class*="embed"] > div:not(:has(img)):not(:has(video)) {
+  background-color: var(--bg-muted) !important;
+  background-image: none !important;
 }
 
 /* Hide scrollbars cleanly for horizontal carousel */

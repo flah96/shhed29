@@ -324,7 +324,7 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
                 dir="ltr"
                 value={editing.feedUrl}
                 onChange={(e) => setEditing({ ...editing, feedUrl: e.target.value })}
-                placeholder="https://example.com/feed.json"
+                placeholder="https://example.com/feed.json أو https://www.tiktok.com/@user/video/..."
                 className="input-flat w-full px-3.5 py-2 text-sm font-latin"
               />
             </label>

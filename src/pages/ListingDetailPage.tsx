@@ -7,7 +7,6 @@ import { SeoHead } from '../components/SeoHead';
 import { SmartImage } from '../components/SmartImage';
 import { VideoEmbed } from '../components/VideoEmbed';
 import { safeExternalHref } from '../lib/constants';
-import { formatArabicDate } from '../lib/format';
 import {
   fetchListingById,
   fetchPublishedListings,
@@ -146,17 +145,6 @@ export function ListingDetailPage() {
               <h1 className="text-2xl sm:text-3xl font-bold text-[#1E293B] leading-snug">
                 {listing.title}
               </h1>
-
-              {listing.publishedAt || listing.updatedAt ? (
-                <div className="surface-muted p-4 text-sm text-[#334155]">
-                  <p>
-                    <span className="text-[#5B6B7F]">تاريخ التحديث: </span>
-                    <span className="font-bold tabular-nums">
-                      {formatArabicDate(listing.publishedAt || listing.updatedAt)}
-                    </span>
-                  </p>
-                </div>
-              ) : null}
 
               {listing.description ? (
                 <div className="space-y-2">

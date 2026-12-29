@@ -1,4 +1,4 @@
-import { Images, Play } from 'lucide-react';
+import { Images, Play, Radio } from 'lucide-react';
 import { getVideoThumbnail, parseVideoUrl } from '../lib/mediaUtils';
 import type { Listing } from '../types';
 import { ListingPlaceholder } from './ListingPlaceholder';
@@ -19,6 +19,9 @@ export function ListingCard({ listing, onSelect }: Props) {
     (listing.imageUrl ? 1 : 0) +
     (listing.mediaUrls?.filter((u) => u && u !== listing.imageUrl).length || 0);
   const videoDescriptor = listing.videoUrl ? parseVideoUrl(listing.videoUrl) : null;
+  const isLiveHls =
+    Boolean(listing.videoUrl && /\.m3u8(\?.*)?$/i.test(listing.videoUrl)) ||
+    videoDescriptor?.kind === 'hls';
   const isTiktokWithoutThumb =
     !thumb && videoDescriptor?.kind === 'iframe' && videoDescriptor.provider === 'tiktok';
 
@@ -46,6 +49,13 @@ export function ListingCard({ listing, onSelect }: Props) {
             className="w-full h-full"
           />
         )}
+
+        {isLiveHls ? (
+          <span className="absolute top-1.5 right-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold rounded bg-red-600 text-white">
+            <Radio className="w-2.5 h-2.5" />
+            <span>مباشر</span>
+          </span>
+        ) : null}
 
         {!listing.videoUrl && totalImages > 1 ? (
           <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-[#0B3B60]/90 text-white tabular-nums">

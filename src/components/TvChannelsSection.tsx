@@ -24,43 +24,13 @@ interface HlsController {
   destroy: () => void;
 }
 
-interface MpegTsPlayer {
-  attachMediaElement: (video: HTMLVideoElement) => void;
-  load: () => void;
-  play: () => Promise<void> | void;
-  pause: () => void;
-  unload: () => void;
-  destroy: () => void;
-  on?: (event: string, cb: (...args: unknown[]) => void) => void;
-}
-
-interface DashPlayerInstance {
-  initialize: (video: HTMLVideoElement, url: string, autoPlay: boolean) => void;
-  getBitrateInfoListFor?: (type: 'video') => Array<{ height?: number; bitrate?: number }>;
-  setQualityFor?: (type: 'video', value: number) => void;
-  setAutoSwitchQualityFor?: (type: 'video', value: boolean) => void;
-  reset: () => void;
-}
-
-type StreamKind = 'hls' | 'mpegts' | 'dash' | 'native';
-
-const PROXY_BASE = (import.meta.env?.VITE_IPTV_PROXY_URL as string | undefined)?.trim() || '';
+const PROXY_BASE =
+  (import.meta.env?.VITE_IPTV_PROXY_URL as string | undefined)?.trim() || '';
 
 function buildProxiedUrl(rawUrl: string): string {
   if (!PROXY_BASE) return rawUrl;
   const sep = PROXY_BASE.includes('?') ? '&' : '?';
   return `${PROXY_BASE}${sep}url=${encodeURIComponent(rawUrl)}`;
-}
-
-function detectStreamKind(url: string, video: HTMLVideoElement): StreamKind {
-  const clean = url.split('?')[0].toLowerCase();
-  if (/\.mpd$/i.test(clean)) return 'dash';
-  if (/\.m3u8$/i.test(clean)) {
-    if (video.canPlayType('application/vnd.apple.mpegurl')) return 'native';
-    return 'hls';
-  }
-  if (/\.ts($|\/)/i.test(clean) || /\/mpegts/i.test(clean)) return 'mpegts';
-  return 'native';
 }
 
 export function TvChannelsSection() {
@@ -76,7 +46,6 @@ export function TvChannelsSection() {
 
   const [qualities, setQualities] = useState<HlsQualityLevel[]>([]);
   const [selectedQuality, setSelectedQuality] = useState<number>(-1);
-  const [streamKind, setStreamKind] = useState<StreamKind>('native');
   const [streamError, setStreamError] = useState<string | null>(null);
   const [usedProxy, setUsedProxy] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
@@ -85,38 +54,12 @@ export function TvChannelsSection() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const playerContainerRef = useRef<HTMLDivElement | null>(null);
   const hlsRef = useRef<HlsController | null>(null);
-  const mpegtsRef = useRef<MpegTsPlayer | null>(null);
-  const dashRef = useRef<DashPlayerInstance | null>(null);
+  const isHlsStreamRef = useRef(false);
 
   const activePlaylist = useMemo(
     () => playlists.find((p) => p.id === activePlaylistId) || playlists[0] || null,
     [playlists, activePlaylistId],
   );
-
-  const cleanupPlayers = () => {
-    if (hlsRef.current) {
-      hlsRef.current.destroy();
-      hlsRef.current = null;
-    }
-    if (mpegtsRef.current) {
-      try {
-        mpegtsRef.current.pause();
-        mpegtsRef.current.unload();
-        mpegtsRef.current.destroy();
-      } catch {
-        // Ignore cleanup errors
-      }
-      mpegtsRef.current = null;
-    }
-    if (dashRef.current) {
-      try {
-        dashRef.current.reset();
-      } catch {
-        // Ignore cleanup errors
-      }
-      dashRef.current = null;
-    }
-  };
 
   useEffect(() => {
     if (!activePlaylist) return;
@@ -150,14 +93,18 @@ export function TvChannelsSection() {
     setSelectedQuality(-1);
     setStreamError(null);
     setIsPausedByUser(false);
-    cleanupPlayers();
+    isHlsStreamRef.current = false;
+
+    if (hlsRef.current) {
+      hlsRef.current.destroy();
+      hlsRef.current = null;
+    }
 
     if (!video || !activeChannel) return;
 
     const rawUrl = activeChannel.streamUrl.trim();
     const targetUrl = usedProxy ? buildProxiedUrl(rawUrl) : rawUrl;
-    const kind = detectStreamKind(rawUrl, video);
-    setStreamKind(kind);
+    const isM3u8 = /\.m3u8(\?.*)?$/i.test(rawUrl);
 
     let active = true;
 
@@ -171,13 +118,22 @@ export function TvChannelsSection() {
     };
 
     const attachStream = async () => {
-      if (kind === 'hls') {
+      if (isM3u8 && video.canPlayType('application/vnd.apple.mpegurl')) {
+        isHlsStreamRef.current = true;
+        video.src = targetUrl;
+        video.load();
+        void video.play().catch(() => {});
+        return;
+      }
+
+      if (isM3u8) {
         try {
           const mod = await import('hls.js');
           const Hls = mod.default;
           if (!active) return;
 
           if (Hls.isSupported()) {
+            isHlsStreamRef.current = true;
             const hls = new Hls({
               enableWorker: true,
               maxBufferLength: 10,
@@ -212,63 +168,11 @@ export function TvChannelsSection() {
             return;
           }
         } catch {
-          // Fallback to native playback
-        }
-      }
-
-      if (kind === 'mpegts') {
-        try {
-          const mod = await import('mpegts.js');
-          const mpegts = mod.default as unknown as {
-            isSupported?: () => boolean;
-            createPlayer?: (
-              mediaDataSource: { type: string; url: string; isLive: boolean },
-              config?: Record<string, unknown>,
-            ) => MpegTsPlayer;
-          };
-          if (!active) return;
-
-          if (mpegts?.isSupported?.() && mpegts.createPlayer) {
-            const player = mpegts.createPlayer(
-              { type: 'mpegts', url: targetUrl, isLive: true },
-              { enableWorker: true, lazyLoad: true },
-            );
-            mpegtsRef.current = player;
-            player.attachMediaElement(video);
-            player.load();
-            void Promise.resolve(player.play()).catch(() => {});
-            return;
-          }
-        } catch {
           // Fallback to native video element
         }
       }
 
-      if (kind === 'dash') {
-        try {
-          const dashMod = await import('dashjs');
-          const dashjs = dashMod.default as unknown as {
-            MediaPlayer?: () => { create: () => DashPlayerInstance };
-          };
-          if (!active) return;
-
-          const player = dashjs?.MediaPlayer?.().create();
-          if (player) {
-            dashRef.current = player;
-            player.initialize(video, targetUrl, true);
-            const list = player.getBitrateInfoListFor?.('video') || [];
-            const mapped: HlsQualityLevel[] = list.map((b, idx) => ({
-              index: idx,
-              label: b.height ? `${b.height}p` : `جودة ${idx + 1}`,
-            }));
-            setQualities(mapped);
-            return;
-          }
-        } catch {
-          // Fallback to native video element
-        }
-      }
-
+      isHlsStreamRef.current = false;
       video.src = targetUrl;
       video.load();
       void video.play().catch(() => {});
@@ -278,7 +182,10 @@ export function TvChannelsSection() {
 
     return () => {
       active = false;
-      cleanupPlayers();
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
     };
   }, [activeChannel?.streamUrl, usedProxy, retryNonce]);
 
@@ -295,9 +202,6 @@ export function TvChannelsSection() {
     if (hlsRef.current) {
       hlsRef.current.stopLoad();
     }
-    if (mpegtsRef.current) {
-      mpegtsRef.current.unload();
-    }
   };
 
   const handleVideoPlay = () => {
@@ -310,14 +214,7 @@ export function TvChannelsSection() {
       return;
     }
 
-    if (mpegtsRef.current) {
-      setIsPausedByUser(false);
-      mpegtsRef.current.load();
-      void Promise.resolve(mpegtsRef.current.play()).catch(() => {});
-      return;
-    }
-
-    if (isPausedByUser && streamKind === 'native') {
+    if (isPausedByUser && !isHlsStreamRef.current) {
       setIsPausedByUser(false);
       const rawUrl = activeChannel.streamUrl.trim();
       video.src = usedProxy ? buildProxiedUrl(rawUrl) : rawUrl;
@@ -331,14 +228,6 @@ export function TvChannelsSection() {
     if (hlsRef.current) {
       hlsRef.current.currentLevel = levelIndex;
       hlsRef.current.loadLevel = levelIndex;
-    }
-    if (dashRef.current) {
-      if (levelIndex < 0) {
-        dashRef.current.setAutoSwitchQualityFor?.('video', true);
-      } else {
-        dashRef.current.setAutoSwitchQualityFor?.('video', false);
-        dashRef.current.setQualityFor?.('video', levelIndex);
-      }
     }
   };
 

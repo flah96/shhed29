@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, Tv, X } from 'lucide-react';
+import { RefreshCw, Search, Tv, X } from 'lucide-react';
 import {
   fetchPlaylistChannels,
   loadIptvPlaylists,
@@ -20,8 +20,47 @@ interface HlsController {
   stopLoad: () => void;
   loadSource: (url: string) => void;
   attachMedia: (video: HTMLVideoElement) => void;
-  on: (event: string, cb: () => void) => void;
+  on: (event: string, cb: (...args: unknown[]) => void) => void;
   destroy: () => void;
+}
+
+interface MpegTsPlayer {
+  attachMediaElement: (video: HTMLVideoElement) => void;
+  load: () => void;
+  play: () => Promise<void> | void;
+  pause: () => void;
+  unload: () => void;
+  destroy: () => void;
+  on?: (event: string, cb: (...args: unknown[]) => void) => void;
+}
+
+interface DashPlayerInstance {
+  initialize: (video: HTMLVideoElement, url: string, autoPlay: boolean) => void;
+  getBitrateInfoListFor?: (type: 'video') => Array<{ height?: number; bitrate?: number }>;
+  setQualityFor?: (type: 'video', value: number) => void;
+  setAutoSwitchQualityFor?: (type: 'video', value: boolean) => void;
+  reset: () => void;
+}
+
+type StreamKind = 'hls' | 'mpegts' | 'dash' | 'native';
+
+const PROXY_BASE = (import.meta.env?.VITE_IPTV_PROXY_URL as string | undefined)?.trim() || '';
+
+function buildProxiedUrl(rawUrl: string): string {
+  if (!PROXY_BASE) return rawUrl;
+  const sep = PROXY_BASE.includes('?') ? '&' : '?';
+  return `${PROXY_BASE}${sep}url=${encodeURIComponent(rawUrl)}`;
+}
+
+function detectStreamKind(url: string, video: HTMLVideoElement): StreamKind {
+  const clean = url.split('?')[0].toLowerCase();
+  if (/\.mpd$/i.test(clean)) return 'dash';
+  if (/\.m3u8$/i.test(clean)) {
+    if (video.canPlayType('application/vnd.apple.mpegurl')) return 'native';
+    return 'hls';
+  }
+  if (/\.ts($|\/)/i.test(clean) || /\/mpegts/i.test(clean)) return 'mpegts';
+  return 'native';
 }
 
 export function TvChannelsSection() {
@@ -37,17 +76,47 @@ export function TvChannelsSection() {
 
   const [qualities, setQualities] = useState<HlsQualityLevel[]>([]);
   const [selectedQuality, setSelectedQuality] = useState<number>(-1);
+  const [streamKind, setStreamKind] = useState<StreamKind>('native');
+  const [streamError, setStreamError] = useState<string | null>(null);
+  const [usedProxy, setUsedProxy] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
   const [isPausedByUser, setIsPausedByUser] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const playerContainerRef = useRef<HTMLDivElement | null>(null);
   const hlsRef = useRef<HlsController | null>(null);
-  const isHlsStreamRef = useRef(false);
+  const mpegtsRef = useRef<MpegTsPlayer | null>(null);
+  const dashRef = useRef<DashPlayerInstance | null>(null);
 
   const activePlaylist = useMemo(
     () => playlists.find((p) => p.id === activePlaylistId) || playlists[0] || null,
     [playlists, activePlaylistId],
   );
+
+  const cleanupPlayers = () => {
+    if (hlsRef.current) {
+      hlsRef.current.destroy();
+      hlsRef.current = null;
+    }
+    if (mpegtsRef.current) {
+      try {
+        mpegtsRef.current.pause();
+        mpegtsRef.current.unload();
+        mpegtsRef.current.destroy();
+      } catch {
+        // Ignore cleanup errors
+      }
+      mpegtsRef.current = null;
+    }
+    if (dashRef.current) {
+      try {
+        dashRef.current.reset();
+      } catch {
+        // Ignore cleanup errors
+      }
+      dashRef.current = null;
+    }
+  };
 
   useEffect(() => {
     if (!activePlaylist) return;
@@ -79,75 +148,139 @@ export function TvChannelsSection() {
     const video = videoRef.current;
     setQualities([]);
     setSelectedQuality(-1);
+    setStreamError(null);
     setIsPausedByUser(false);
-    isHlsStreamRef.current = false;
-
-    if (hlsRef.current) {
-      hlsRef.current.destroy();
-      hlsRef.current = null;
-    }
+    cleanupPlayers();
 
     if (!video || !activeChannel) return;
 
-    const url = activeChannel.streamUrl;
+    const rawUrl = activeChannel.streamUrl.trim();
+    const targetUrl = usedProxy ? buildProxiedUrl(rawUrl) : rawUrl;
+    const kind = detectStreamKind(rawUrl, video);
+    setStreamKind(kind);
+
     let active = true;
 
-    const attachHlsIfNeeded = async () => {
-      if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        isHlsStreamRef.current = true;
-        video.src = url;
-        void video.play().catch(() => {});
+    const triggerFallbackOrError = (reason: string) => {
+      if (!active) return;
+      if (PROXY_BASE && !usedProxy && /^https?:\/\//i.test(rawUrl)) {
+        setUsedProxy(true);
         return;
       }
+      setStreamError(reason);
+    };
 
-      try {
-        const mod = await import('hls.js');
-        const Hls = mod.default;
-        if (!active) return;
+    const attachStream = async () => {
+      if (kind === 'hls') {
+        try {
+          const mod = await import('hls.js');
+          const Hls = mod.default;
+          if (!active) return;
 
-        if (Hls.isSupported()) {
-          isHlsStreamRef.current = true;
-          const hls = new Hls({
-            enableWorker: true,
-            maxBufferLength: 10,
-            maxMaxBufferLength: 20,
-          }) as unknown as HlsController;
+          if (Hls.isSupported()) {
+            const hls = new Hls({
+              enableWorker: true,
+              maxBufferLength: 10,
+              maxMaxBufferLength: 20,
+            }) as unknown as HlsController;
 
-          hlsRef.current = hls;
-          hls.loadSource(url);
-          hls.attachMedia(video);
+            hlsRef.current = hls;
+            hls.loadSource(targetUrl);
+            hls.attachMedia(video);
 
-          hls.on(Hls.Events.MANIFEST_PARSED, () => {
-            if (!active) return;
-            const mapped: HlsQualityLevel[] = (hls.levels || []).map((lvl, idx) => ({
-              index: idx,
-              label: lvl.height ? `${lvl.height}p` : `جودة ${idx + 1}`,
-            }));
-            setQualities(mapped);
-            setSelectedQuality(-1);
-            void video.play().catch(() => {});
-          });
-          return;
+            hls.on(Hls.Events.MANIFEST_PARSED, () => {
+              if (!active) return;
+              const mapped: HlsQualityLevel[] = (hls.levels || []).map((lvl, idx) => ({
+                index: idx,
+                label: lvl.height ? `${lvl.height}p` : `جودة ${idx + 1}`,
+              }));
+              setQualities(mapped);
+              setSelectedQuality(-1);
+              void video.play().catch(() => {});
+            });
+
+            hls.on(Hls.Events.ERROR, (_ev, data) => {
+              const errData = data as { fatal?: boolean; type?: string };
+              if (errData?.fatal) {
+                triggerFallbackOrError(
+                  errData.type === 'networkError'
+                    ? 'تعذر الوصول للبث (قد يكون محظوراً جغرافياً أو مقيداً بـ CORS).'
+                    : 'تعذر فك ترميز بث HLS في المتصفح.',
+                );
+              }
+            });
+            return;
+          }
+        } catch {
+          // Fallback to native playback
         }
-      } catch {
-        // Fallback to native video element
       }
 
-      isHlsStreamRef.current = false;
-      video.src = url;
+      if (kind === 'mpegts') {
+        try {
+          const mod = await import('mpegts.js');
+          const mpegts = mod.default as unknown as {
+            isSupported?: () => boolean;
+            createPlayer?: (
+              mediaDataSource: { type: string; url: string; isLive: boolean },
+              config?: Record<string, unknown>,
+            ) => MpegTsPlayer;
+          };
+          if (!active) return;
+
+          if (mpegts?.isSupported?.() && mpegts.createPlayer) {
+            const player = mpegts.createPlayer(
+              { type: 'mpegts', url: targetUrl, isLive: true },
+              { enableWorker: true, lazyLoad: true },
+            );
+            mpegtsRef.current = player;
+            player.attachMediaElement(video);
+            player.load();
+            void Promise.resolve(player.play()).catch(() => {});
+            return;
+          }
+        } catch {
+          // Fallback to native video element
+        }
+      }
+
+      if (kind === 'dash') {
+        try {
+          const dashMod = await import('dashjs');
+          const dashjs = dashMod.default as unknown as {
+            MediaPlayer?: () => { create: () => DashPlayerInstance };
+          };
+          if (!active) return;
+
+          const player = dashjs?.MediaPlayer?.().create();
+          if (player) {
+            dashRef.current = player;
+            player.initialize(video, targetUrl, true);
+            const list = player.getBitrateInfoListFor?.('video') || [];
+            const mapped: HlsQualityLevel[] = list.map((b, idx) => ({
+              index: idx,
+              label: b.height ? `${b.height}p` : `جودة ${idx + 1}`,
+            }));
+            setQualities(mapped);
+            return;
+          }
+        } catch {
+          // Fallback to native video element
+        }
+      }
+
+      video.src = targetUrl;
+      video.load();
       void video.play().catch(() => {});
     };
 
-    void attachHlsIfNeeded();
+    void attachStream();
 
     return () => {
       active = false;
-      if (hlsRef.current) {
-        hlsRef.current.destroy();
-        hlsRef.current = null;
-      }
+      cleanupPlayers();
     };
-  }, [activeChannel?.streamUrl]);
+  }, [activeChannel?.streamUrl, usedProxy, retryNonce]);
 
   const filteredChannels = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -162,6 +295,9 @@ export function TvChannelsSection() {
     if (hlsRef.current) {
       hlsRef.current.stopLoad();
     }
+    if (mpegtsRef.current) {
+      mpegtsRef.current.unload();
+    }
   };
 
   const handleVideoPlay = () => {
@@ -174,9 +310,17 @@ export function TvChannelsSection() {
       return;
     }
 
-    if (isPausedByUser && !isHlsStreamRef.current) {
+    if (mpegtsRef.current) {
       setIsPausedByUser(false);
-      video.src = activeChannel.streamUrl;
+      mpegtsRef.current.load();
+      void Promise.resolve(mpegtsRef.current.play()).catch(() => {});
+      return;
+    }
+
+    if (isPausedByUser && streamKind === 'native') {
+      setIsPausedByUser(false);
+      const rawUrl = activeChannel.streamUrl.trim();
+      video.src = usedProxy ? buildProxiedUrl(rawUrl) : rawUrl;
       video.load();
       void video.play().catch(() => {});
     }
@@ -188,6 +332,25 @@ export function TvChannelsSection() {
       hlsRef.current.currentLevel = levelIndex;
       hlsRef.current.loadLevel = levelIndex;
     }
+    if (dashRef.current) {
+      if (levelIndex < 0) {
+        dashRef.current.setAutoSwitchQualityFor?.('video', true);
+      } else {
+        dashRef.current.setAutoSwitchQualityFor?.('video', false);
+        dashRef.current.setQualityFor?.('video', levelIndex);
+      }
+    }
+  };
+
+  const handleSelectChannel = (ch: TvChannel) => {
+    setUsedProxy(false);
+    setStreamError(null);
+    setActiveChannel(ch);
+  };
+
+  const handleRetryStream = () => {
+    setStreamError(null);
+    setRetryNonce((n) => n + 1);
   };
 
   return (
@@ -256,6 +419,15 @@ export function TvChannelsSection() {
 
               <button
                 type="button"
+                onClick={handleRetryStream}
+                aria-label="إعادة تشغيل البث"
+                className="px-2 py-1 rounded-md bg-[#0F172A] border border-white/20 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setActiveChannel(null)}
                 className="px-2.5 py-1 rounded-md bg-[#0F172A] border border-white/20 text-xs font-bold flex items-center gap-1 cursor-pointer"
               >
@@ -265,15 +437,34 @@ export function TvChannelsSection() {
             </div>
           </div>
 
-          <video
-            ref={videoRef}
-            controls
-            playsInline
-            preload="none"
-            onPause={handleVideoPause}
-            onPlay={handleVideoPlay}
-            className="w-full aspect-video bg-black"
-          />
+          <div className="relative w-full aspect-video bg-black">
+            <video
+              ref={videoRef}
+              controls
+              playsInline
+              preload="none"
+              onPause={handleVideoPause}
+              onPlay={handleVideoPlay}
+              onError={() =>
+                triggerFallbackOrError(
+                  'تعذر تشغيل هذا البث (قد يكون الرابط منتهياً أو محظوراً من المتصفح).',
+                )
+              }
+              className="w-full h-full bg-black"
+            />
+            {streamError ? (
+              <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center gap-2 p-4 text-center">
+                <p className="text-xs sm:text-sm font-bold text-red-300">{streamError}</p>
+                <button
+                  type="button"
+                  onClick={handleRetryStream}
+                  className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer"
+                >
+                  إعادة المحاولة
+                </button>
+              </div>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -294,7 +485,7 @@ export function TvChannelsSection() {
             <button
               key={ch.id}
               type="button"
-              onClick={() => setActiveChannel(ch)}
+              onClick={() => handleSelectChannel(ch)}
               className={`rounded-xl border p-2 text-center flex flex-col items-center gap-1.5 transition cursor-pointer ${
                 activeChannel?.id === ch.id
                   ? 'border-[#0B3B60] dark:border-sky-400 bg-[#0B3B60]/5 dark:bg-sky-400/10'

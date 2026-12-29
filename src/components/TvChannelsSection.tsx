@@ -1,15 +1,31 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, Search, Trash2, Tv, X } from 'lucide-react';
+import { Maximize2, Search, Tv, X } from 'lucide-react';
 import {
   fetchPlaylistChannels,
   loadIptvPlaylists,
-  saveIptvPlaylists,
   type IptvPlaylist,
   type TvChannel,
 } from '../lib/iptvPlaylistsService';
 
+interface HlsQualityLevel {
+  index: number;
+  label: string;
+}
+
+interface HlsController {
+  levels: Array<{ height?: number; bitrate?: number }>;
+  currentLevel: number;
+  loadLevel: number;
+  startLoad: (startPosition?: number) => void;
+  stopLoad: () => void;
+  loadSource: (url: string) => void;
+  attachMedia: (video: HTMLVideoElement) => void;
+  on: (event: string, cb: () => void) => void;
+  destroy: () => void;
+}
+
 export function TvChannelsSection() {
-  const [playlists, setPlaylists] = useState<IptvPlaylist[]>(() => loadIptvPlaylists());
+  const [playlists] = useState<IptvPlaylist[]>(() => loadIptvPlaylists());
   const [activePlaylistId, setActivePlaylistId] = useState<string>(
     () => loadIptvPlaylists()[0]?.id || '',
   );
@@ -19,11 +35,14 @@ export function TvChannelsSection() {
   const [search, setSearch] = useState('');
   const [activeChannel, setActiveChannel] = useState<TvChannel | null>(null);
 
-  const [showManager, setShowManager] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newUrl, setNewUrl] = useState('');
+  const [qualities, setQualities] = useState<HlsQualityLevel[]>([]);
+  const [selectedQuality, setSelectedQuality] = useState<number>(-1);
+  const [isPausedByUser, setIsPausedByUser] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const playerContainerRef = useRef<HTMLDivElement | null>(null);
+  const hlsRef = useRef<HlsController | null>(null);
+  const isHlsStreamRef = useRef(false);
 
   const activePlaylist = useMemo(
     () => playlists.find((p) => p.id === activePlaylistId) || playlists[0] || null,
@@ -58,13 +77,24 @@ export function TvChannelsSection() {
 
   useEffect(() => {
     const video = videoRef.current;
+    setQualities([]);
+    setSelectedQuality(-1);
+    setIsPausedByUser(false);
+    isHlsStreamRef.current = false;
+
+    if (hlsRef.current) {
+      hlsRef.current.destroy();
+      hlsRef.current = null;
+    }
+
     if (!video || !activeChannel) return;
 
     const url = activeChannel.streamUrl;
-    let hlsInstance: { destroy: () => void } | null = null;
+    let active = true;
 
     const attachHlsIfNeeded = async () => {
       if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        isHlsStreamRef.current = true;
         video.src = url;
         void video.play().catch(() => {});
         return;
@@ -73,12 +103,28 @@ export function TvChannelsSection() {
       try {
         const mod = await import('hls.js');
         const Hls = mod.default;
+        if (!active) return;
+
         if (Hls.isSupported()) {
-          const hls = new Hls({ enableWorker: true });
-          hlsInstance = hls;
+          isHlsStreamRef.current = true;
+          const hls = new Hls({
+            enableWorker: true,
+            maxBufferLength: 10,
+            maxMaxBufferLength: 20,
+          }) as unknown as HlsController;
+
+          hlsRef.current = hls;
           hls.loadSource(url);
           hls.attachMedia(video);
+
           hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            if (!active) return;
+            const mapped: HlsQualityLevel[] = (hls.levels || []).map((lvl, idx) => ({
+              index: idx,
+              label: lvl.height ? `${lvl.height}p` : `جودة ${idx + 1}`,
+            }));
+            setQualities(mapped);
+            setSelectedQuality(-1);
             void video.play().catch(() => {});
           });
           return;
@@ -87,6 +133,7 @@ export function TvChannelsSection() {
         // Fallback to native video element
       }
 
+      isHlsStreamRef.current = false;
       video.src = url;
       void video.play().catch(() => {});
     };
@@ -94,7 +141,11 @@ export function TvChannelsSection() {
     void attachHlsIfNeeded();
 
     return () => {
-      if (hlsInstance) hlsInstance.destroy();
+      active = false;
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
     };
   }, [activeChannel?.streamUrl]);
 
@@ -106,54 +157,62 @@ export function TvChannelsSection() {
     );
   }, [channels, search]);
 
-  const handleAddPlaylist = (e: React.FormEvent) => {
-    e.preventDefault();
-    const name = newName.trim();
-    const url = newUrl.trim();
-    if (!name || !/^https?:\/\//i.test(url)) return;
-
-    const created: IptvPlaylist = {
-      id: `pl-${Date.now()}`,
-      name,
-      url,
-    };
-    const next = [...playlists, created];
-    setPlaylists(next);
-    saveIptvPlaylists(next);
-    setActivePlaylistId(created.id);
-    setNewName('');
-    setNewUrl('');
-    setShowManager(false);
+  const handleVideoPause = () => {
+    setIsPausedByUser(true);
+    if (hlsRef.current) {
+      hlsRef.current.stopLoad();
+    }
   };
 
-  const handleDeletePlaylist = (id: string) => {
-    const next = playlists.filter((p) => p.id !== id);
-    const finalList = next.length > 0 ? next : loadIptvPlaylists();
-    setPlaylists(finalList);
-    saveIptvPlaylists(finalList);
-    if (activePlaylistId === id) {
-      setActivePlaylistId(finalList[0]?.id || '');
+  const handleVideoPlay = () => {
+    const video = videoRef.current;
+    if (!video || !activeChannel) return;
+
+    if (hlsRef.current) {
+      setIsPausedByUser(false);
+      hlsRef.current.startLoad(-1);
+      return;
+    }
+
+    if (isPausedByUser && !isHlsStreamRef.current) {
+      setIsPausedByUser(false);
+      video.src = activeChannel.streamUrl;
+      video.load();
+      void video.play().catch(() => {});
+    }
+  };
+
+  const handleQualityChange = (levelIndex: number) => {
+    setSelectedQuality(levelIndex);
+    if (hlsRef.current) {
+      hlsRef.current.currentLevel = levelIndex;
+      hlsRef.current.loadLevel = levelIndex;
+    }
+  };
+
+  const handleFullscreen = async () => {
+    const el = playerContainerRef.current || videoRef.current;
+    if (!el) return;
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (el.requestFullscreen) {
+        await el.requestFullscreen();
+      }
+    } catch {
+      // Ignore fullscreen errors on unsupported devices
     }
   };
 
   return (
-    <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-3 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+    <div className="bg-[#F8FAFC] dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-white/15 rounded-2xl p-3 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] dark:border-white/15 pb-3">
         <div className="flex items-center gap-2">
-          <Tv className="w-5 h-5 text-[#0B3B60]" />
-          <h2 className="text-base sm:text-lg font-bold text-[#0B3B60]">
+          <Tv className="w-5 h-5 text-[#0B3B60] dark:text-sky-400" />
+          <h2 className="text-base sm:text-lg font-bold text-[#0B3B60] dark:text-white">
             القنوات التلفزيونية الحية
           </h2>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setShowManager((v) => !v)}
-          className="px-3 py-1.5 rounded-lg bg-[#0B3B60] text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>إدارة القوائم</span>
-        </button>
       </div>
 
       {/* شريط اختيار القائمة والبحث */}
@@ -161,7 +220,7 @@ export function TvChannelsSection() {
         <select
           value={activePlaylist?.id || ''}
           onChange={(e) => setActivePlaylistId(e.target.value)}
-          className="flex-1 rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 text-xs sm:text-sm font-bold text-[#0F172A]"
+          className="flex-1 rounded-xl border border-[#CBD5E1] dark:border-white/20 bg-white dark:bg-[#1E293B] px-3 py-2 text-xs sm:text-sm font-bold text-[#0F172A] dark:text-white"
         >
           {playlists.map((pl) => (
             <option key={pl.id} value={pl.id}>
@@ -171,84 +230,73 @@ export function TvChannelsSection() {
         </select>
 
         <div className="relative sm:w-64">
-          <Search className="w-4 h-4 text-[#64748B] absolute right-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#64748B] dark:text-slate-300 absolute right-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="ابحث عن قناة..."
-            className="w-full rounded-xl border border-[#CBD5E1] bg-white pr-9 pl-3 py-2 text-xs sm:text-sm text-[#0F172A]"
+            className="w-full rounded-xl border border-[#CBD5E1] dark:border-white/20 bg-white dark:bg-[#1E293B] pr-9 pl-3 py-2 text-xs sm:text-sm text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400"
           />
         </div>
       </div>
 
-      {/* لوحة إضافة وحذف القوائم */}
-      {showManager ? (
-        <div className="rounded-xl border border-[#CBD5E1] bg-white p-3 space-y-3">
-          <form onSubmit={handleAddPlaylist} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <input
-              type="text"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="اسم القائمة (مثال: رياضية)"
-              className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
-              required
-            />
-            <input
-              type="url"
-              value={newUrl}
-              onChange={(e) => setNewUrl(e.target.value)}
-              placeholder="رابط M3U / M3U8"
-              className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
-              required
-            />
-            <button
-              type="submit"
-              className="rounded-lg bg-[#0B3B60] text-white text-xs font-bold py-2 cursor-pointer"
-            >
-              إضافة القائمة
-            </button>
-          </form>
-
-          <div className="divide-y divide-[#E2E8F0]">
-            {playlists.map((pl) => (
-              <div key={pl.id} className="py-2 flex items-center justify-between gap-2 text-xs">
-                <div className="min-w-0">
-                  <p className="font-bold text-[#0F172A] truncate">{pl.name}</p>
-                  <p className="text-[#64748B] truncate">{pl.url}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleDeletePlaylist(pl.id)}
-                  aria-label={`حذف ${pl.name}`}
-                  className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 shrink-0 cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
       {/* مشغل القناة المحددة */}
       {activeChannel ? (
-        <div className="rounded-xl overflow-hidden bg-[#0F172A] border border-white/15">
-          <div className="flex items-center justify-between px-3 py-2 bg-[#111827] text-white">
-            <span className="text-xs sm:text-sm font-bold truncate">{activeChannel.name}</span>
-            <button
-              type="button"
-              onClick={() => setActiveChannel(null)}
-              className="px-2.5 py-1 rounded-md bg-[#0F172A] border border-white/20 text-xs font-bold flex items-center gap-1 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-              <span>إغلاق</span>
-            </button>
+        <div
+          ref={playerContainerRef}
+          className="rounded-xl overflow-hidden bg-[#0F172A] border border-white/15"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#111827] text-white">
+            <span className="text-xs sm:text-sm font-bold truncate">
+              {activeChannel.name}
+            </span>
+
+            <div className="flex items-center gap-1.5">
+              {qualities.length > 0 ? (
+                <select
+                  aria-label="جودة البث"
+                  value={selectedQuality}
+                  onChange={(e) => handleQualityChange(Number(e.target.value))}
+                  className="px-2 py-1 rounded-md bg-[#0F172A] border border-white/20 text-xs font-bold text-white cursor-pointer"
+                >
+                  <option value={-1}>تلقائي</option>
+                  {qualities.map((q) => (
+                    <option key={q.index} value={q.index}>
+                      {q.label}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={handleFullscreen}
+                aria-label="ملء الشاشة"
+                className="px-2.5 py-1 rounded-md bg-[#0F172A] border border-white/20 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+                <span>ملء الشاشة</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveChannel(null)}
+                className="px-2.5 py-1 rounded-md bg-[#0F172A] border border-white/20 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>إغلاق</span>
+              </button>
+            </div>
           </div>
+
           <video
             ref={videoRef}
             controls
             playsInline
+            preload="none"
+            onPause={handleVideoPause}
+            onPlay={handleVideoPlay}
             className="w-full aspect-video bg-black"
           />
         </div>
@@ -256,11 +304,15 @@ export function TvChannelsSection() {
 
       {/* حالة التحميل أو الخطأ أو الشبكة */}
       {loading ? (
-        <p className="text-xs text-center text-[#64748B] py-6">جاري تحميل القنوات...</p>
+        <p className="text-xs text-center text-[#64748B] dark:text-slate-300 py-6">
+          جاري تحميل القنوات...
+        </p>
       ) : error ? (
-        <p className="text-xs text-center text-red-600 py-6">{error}</p>
+        <p className="text-xs text-center text-red-500 py-6">{error}</p>
       ) : filteredChannels.length === 0 ? (
-        <p className="text-xs text-center text-[#64748B] py-6">لا توجد قنوات مطابقة.</p>
+        <p className="text-xs text-center text-[#64748B] dark:text-slate-300 py-6">
+          لا توجد قنوات مطابقة.
+        </p>
       ) : (
         <div className="grid grid-cols-4 gap-2 sm:gap-3">
           {filteredChannels.map((ch) => (
@@ -270,11 +322,11 @@ export function TvChannelsSection() {
               onClick={() => setActiveChannel(ch)}
               className={`rounded-xl border p-2 text-center flex flex-col items-center gap-1.5 transition cursor-pointer ${
                 activeChannel?.id === ch.id
-                  ? 'border-[#0B3B60] bg-[#0B3B60]/5'
-                  : 'border-[#E2E8F0] bg-white hover:border-[#0B3B60]/50'
+                  ? 'border-[#0B3B60] dark:border-sky-400 bg-[#0B3B60]/5 dark:bg-sky-400/10'
+                  : 'border-[#E2E8F0] dark:border-white/15 bg-white dark:bg-[#1E293B] hover:border-[#0B3B60]/50 dark:hover:border-sky-400/60'
               }`}
             >
-              <div className="w-full aspect-[4/3] rounded-lg bg-[#F1F5F9] flex items-center justify-center overflow-hidden p-1">
+              <div className="w-full aspect-[4/3] rounded-lg bg-[#F1F5F9] dark:bg-[#0F172A] flex items-center justify-center overflow-hidden p-1">
                 {ch.logo ? (
                   <img
                     src={ch.logo}
@@ -283,10 +335,10 @@ export function TvChannelsSection() {
                     className="max-h-full max-w-full object-contain"
                   />
                 ) : (
-                  <Tv className="w-5 h-5 text-[#64748B]" />
+                  <Tv className="w-5 h-5 text-[#64748B] dark:text-slate-300" />
                 )}
               </div>
-              <span className="text-[10px] sm:text-xs font-bold text-[#0F172A] line-clamp-2 leading-tight">
+              <span className="text-[10px] sm:text-xs font-bold text-[#0F172A] dark:text-white line-clamp-2 leading-tight">
                 {ch.name}
               </span>
             </button>

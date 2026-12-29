@@ -143,7 +143,7 @@ export function MediaViewerModal({
         <button
           type="button"
           onClick={closeViewer}
-          className="fixed top-4 right-4 z-20 !bg-white !text-[#0F172A] opacity-100 px-3.5 py-2 rounded-lg text-sm font-bold flex items-center gap-1.5 cursor-pointer shadow"
+          className="fixed top-4 right-4 z-20 !bg-[#0F172A]/90 hover:!bg-[#1E293B] !text-white border border-white/20 opacity-100 px-3.5 py-2 rounded-lg text-sm font-bold flex items-center gap-1.5 cursor-pointer"
         >
           <X className="w-4 h-4" />
           <span>إغلاق</span>
@@ -217,7 +217,7 @@ export function MediaViewerModal({
           <button
             type="button"
             onClick={closeViewer}
-            className="relative z-20 !bg-red-600 hover:!bg-red-500 !text-white opacity-100 px-3 py-1 rounded-md text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer shadow"
+            className="relative z-20 !bg-[#0F172A] hover:!bg-[#1E293B] !text-white border border-white/20 opacity-100 px-3 py-1 rounded-md text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
             <span>إغلاق</span>

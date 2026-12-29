@@ -14,6 +14,13 @@ export type VideoDescriptor =
       originalUrl: string;
     }
   | {
+      kind: 'hls';
+      provider: 'hls';
+      embedUrl: string;
+      thumbnailUrl: '';
+      originalUrl: string;
+    }
+  | {
       kind: 'external';
       provider: 'link';
       embedUrl: '';
@@ -180,6 +187,16 @@ export function parseVideoUrl(rawUrl: string | undefined): VideoDescriptor | nul
         originalUrl: trimmed,
       };
     }
+  }
+
+  if (/\.m3u8(\?.*)?$/i.test(url.pathname + url.search)) {
+    return {
+      kind: 'hls',
+      provider: 'hls',
+      embedUrl: trimmed,
+      thumbnailUrl: '',
+      originalUrl: trimmed,
+    };
   }
 
   if (/\.(mp4|webm|ogg|m4v|mov)$/i.test(url.pathname)) {

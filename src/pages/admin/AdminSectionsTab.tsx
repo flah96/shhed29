@@ -17,6 +17,12 @@ interface SectionForm {
   sortOrder: string;
 }
 
+const inputThemeClass =
+  'w-full rounded-lg border border-[#CBD5E1] dark:border-white/20 bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none focus:border-[#0B3B60] dark:focus:border-sky-400';
+
+const outlineBtnClass =
+  'rounded-lg border border-[#CBD5E1] dark:border-white/20 bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#334155] inline-flex items-center justify-center transition-colors';
+
 export function AdminSectionsTab({ sections, listings, onChanged, onNotify }: Props) {
   const [editing, setEditing] = useState<SectionForm | null>(null);
   const [isNew, setIsNew] = useState(false);
@@ -87,7 +93,7 @@ export function AdminSectionsTab({ sections, listings, onChanged, onNotify }: Pr
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-[#5B6B7F]">
+        <p className="text-sm text-[#5B6B7F] dark:text-slate-300">
           أضف الأقسام التي تريدها ليظهر كل قسم كبطاقة أفقية في الصفحة الرئيسية ينسدل محتواها عند الضغط عليها.
         </p>
         <button
@@ -101,15 +107,18 @@ export function AdminSectionsTab({ sections, listings, onChanged, onNotify }: Pr
       </div>
 
       {editing ? (
-        <form onSubmit={handleSave} className="card-flat p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0]">
-            <h3 className="text-lg font-bold text-[#1E293B]">
+        <form
+          onSubmit={handleSave}
+          className="rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-white dark:bg-[#111827] p-5 sm:p-6 space-y-4"
+        >
+          <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0] dark:border-white/15">
+            <h3 className="text-lg font-bold text-[#1E293B] dark:text-white">
               {isNew ? 'إضافة قسم جديد' : `تعديل: ${editing.name}`}
             </h3>
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="btn-outline w-9 h-9 cursor-pointer"
+              className={`${outlineBtnClass} w-9 h-9 cursor-pointer`}
               aria-label="إغلاق"
             >
               <X className="w-4 h-4" />
@@ -118,7 +127,7 @@ export function AdminSectionsTab({ sections, listings, onChanged, onNotify }: Pr
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <label className="space-y-1 sm:col-span-2">
-              <span className="text-xs font-bold text-[#5B6B7F]">اسم القسم *</span>
+              <span className="text-xs font-bold text-[#5B6B7F] dark:text-slate-300">اسم القسم *</span>
               <input
                 type="text"
                 required
@@ -126,19 +135,19 @@ export function AdminSectionsTab({ sections, listings, onChanged, onNotify }: Pr
                 value={editing.name}
                 onChange={(e) => setEditing({ ...editing, name: e.target.value })}
                 placeholder="مثال: أخبار، فيديوهات، مقالات..."
-                className="input-flat w-full px-3.5 py-2 text-sm"
+                className={`${inputThemeClass} px-3.5 py-2 text-sm`}
               />
             </label>
 
             <label className="space-y-1">
-              <span className="text-xs font-bold text-[#5B6B7F]">الترتيب</span>
+              <span className="text-xs font-bold text-[#5B6B7F] dark:text-slate-300">الترتيب</span>
               <input
                 type="number"
                 min="0"
                 max="10000"
                 value={editing.sortOrder}
                 onChange={(e) => setEditing({ ...editing, sortOrder: e.target.value })}
-                className="input-flat w-full px-3.5 py-2 text-sm tabular-nums"
+                className={`${inputThemeClass} px-3.5 py-2 text-sm tabular-nums`}
               />
             </label>
           </div>
@@ -154,7 +163,7 @@ export function AdminSectionsTab({ sections, listings, onChanged, onNotify }: Pr
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="btn-outline px-4 py-2 text-sm font-bold cursor-pointer"
+              className={`${outlineBtnClass} px-4 py-2 text-sm font-bold cursor-pointer`}
             >
               إلغاء
             </button>
@@ -168,11 +177,11 @@ export function AdminSectionsTab({ sections, listings, onChanged, onNotify }: Pr
           return (
             <div
               key={s.id}
-              className="card-flat p-4 flex items-center justify-between gap-3"
+              className="rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-white dark:bg-[#111827] p-4 flex items-center justify-between gap-3"
             >
               <div className="min-w-0">
-                <h4 className="font-bold text-[#1E293B] truncate">{s.name}</h4>
-                <p className="text-xs text-[#5B6B7F] tabular-nums mt-0.5">
+                <h4 className="font-bold text-[#1E293B] dark:text-white truncate">{s.name}</h4>
+                <p className="text-xs text-[#5B6B7F] dark:text-slate-400 tabular-nums mt-0.5">
                   الترتيب: {s.sortOrder} · {count} عنصر
                 </p>
               </div>
@@ -181,7 +190,7 @@ export function AdminSectionsTab({ sections, listings, onChanged, onNotify }: Pr
                   type="button"
                   onClick={() => openEdit(s)}
                   aria-label={`تعديل ${s.name}`}
-                  className="btn-outline w-9 h-9 cursor-pointer"
+                  className={`${outlineBtnClass} w-9 h-9 cursor-pointer`}
                 >
                   <Pencil className="w-4 h-4" />
                 </button>
@@ -189,7 +198,7 @@ export function AdminSectionsTab({ sections, listings, onChanged, onNotify }: Pr
                   type="button"
                   onClick={() => void handleDelete(s)}
                   aria-label={`حذف ${s.name}`}
-                  className="btn-outline w-9 h-9 text-[#B42318] cursor-pointer"
+                  className={`${outlineBtnClass} w-9 h-9 text-[#B42318] dark:text-red-300 cursor-pointer`}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -199,7 +208,7 @@ export function AdminSectionsTab({ sections, listings, onChanged, onNotify }: Pr
         })}
 
         {sections.length === 0 ? (
-          <div className="surface-muted p-8 text-center text-sm text-[#5B6B7F]">
+          <div className="rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-[#F8FAFC] dark:bg-[#111827] p-8 text-center text-sm text-[#5B6B7F] dark:text-slate-300">
             لا توجد أقسام مضافة بعد. الصفحة الرئيسية تعرض حالياً اسم «سدنويا» فقط.
           </div>
         ) : null}

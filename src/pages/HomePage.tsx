@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, Tv } from 'lucide-react';
 import { ListingCard } from '../components/ListingCard';
 import { MediaViewerModal } from '../components/MediaViewerModal';
 import { SeoHead } from '../components/SeoHead';
+import { TvChannelsSection } from '../components/TvChannelsSection';
 import {
   fetchPublishedListings,
   fetchSections,
@@ -14,6 +15,7 @@ export function HomePage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [openSectionId, setOpenSectionId] = useState<string | null>(null);
+  const [showLiveTv, setShowLiveTv] = useState(false);
   const [selectedMedia, setSelectedMedia] = useState<Listing | null>(null);
 
   useEffect(() => {
@@ -53,7 +55,13 @@ export function HomePage() {
   }, [listings, openSectionId]);
 
   const handleToggleSection = (id: string) => {
+    setShowLiveTv(false);
     setOpenSectionId((curr) => (curr === id ? null : id));
+  };
+
+  const handleToggleLiveTv = () => {
+    setOpenSectionId(null);
+    setShowLiveTv((curr) => !curr);
   };
 
   return (
@@ -83,7 +91,7 @@ export function HomePage() {
                 />
               ))}
             </div>
-          ) : sections.length > 0 ? (
+          ) : (
             <div className="space-y-5 max-w-5xl mx-auto">
               {/* Responsive section cards grid so no card is clipped on mobile */}
               <div
@@ -92,7 +100,7 @@ export function HomePage() {
                 className="flex flex-wrap items-stretch justify-center gap-3 sm:gap-4"
               >
                 {sections.map((section) => {
-                  const isOpen = openSectionId === section.id;
+                  const isOpen = !showLiveTv && openSectionId === section.id;
                   return (
                     <button
                       key={section.id}
@@ -118,10 +126,36 @@ export function HomePage() {
                     </button>
                   );
                 })}
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={showLiveTv}
+                  aria-expanded={showLiveTv}
+                  onClick={handleToggleLiveTv}
+                  className={`flex-1 min-w-[130px] max-w-[220px] sm:min-w-[170px] px-5 py-4 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-3 cursor-pointer shadow-sm hover:shadow-md ${
+                    showLiveTv
+                      ? 'bg-[#0B3B60] text-white border-[#0B3B60] shadow-md'
+                      : 'bg-white text-[#1E293B] border-[#E2E8F0] hover:border-[#0B3B60]/50'
+                  }`}
+                >
+                  <span className="font-bold text-sm sm:text-base whitespace-nowrap flex items-center gap-2">
+                    <Tv className="w-4 h-4 shrink-0" />
+                    <span>القنوات الحية</span>
+                  </span>
+                  {showLiveTv ? (
+                    <ChevronUp className="w-4 h-4 text-white shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 text-[#5B6B7F] shrink-0" />
+                  )}
+                </button>
               </div>
 
+              {/* Live TV section */}
+              {showLiveTv ? <TvChannelsSection /> : null}
+
               {/* Single expandable dropdown content directly underneath the cards */}
-              {openSection ? (
+              {!showLiveTv && openSection ? (
                 <div
                   role="tabpanel"
                   aria-label={openSection.name}
@@ -158,7 +192,7 @@ export function HomePage() {
                 </div>
               ) : null}
             </div>
-          ) : null}
+          )}
         </div>
       </section>
 

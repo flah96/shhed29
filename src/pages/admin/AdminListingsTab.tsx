@@ -63,6 +63,12 @@ function parseExtraImageUrls(raw: string): string[] {
     .slice(0, 8);
 }
 
+const inputThemeClass =
+  'w-full rounded-lg border border-[#CBD5E1] dark:border-white/20 bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none focus:border-[#0B3B60] dark:focus:border-sky-400';
+
+const outlineBtnClass =
+  'rounded-lg border border-[#CBD5E1] dark:border-white/20 bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#334155] inline-flex items-center justify-center transition-colors';
+
 export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Props) {
   const [filterStatus, setFilterStatus] = useState<'all' | 'published' | 'draft'>('all');
   const [editing, setEditing] = useState<ListingForm | null>(null);
@@ -253,7 +259,7 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
               type="button"
               onClick={() => setFilterStatus(st)}
               className={`px-4 py-2 text-xs font-bold cursor-pointer ${
-                filterStatus === st ? 'btn-primary' : 'btn-outline'
+                filterStatus === st ? 'btn-primary' : `${outlineBtnClass}`
               }`}
             >
               {st === 'all'
@@ -282,7 +288,7 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
               type="button"
               onClick={() => void handleClearAll()}
               disabled={clearingAll}
-              className="btn-outline px-4 py-2 text-xs sm:text-sm font-bold gap-1.5 text-[#B42318] cursor-pointer disabled:opacity-50"
+              className={`${outlineBtnClass} px-4 py-2 text-xs sm:text-sm font-bold gap-1.5 text-[#B42318] dark:text-red-300 cursor-pointer disabled:opacity-50`}
             >
               <Trash2 className="w-4 h-4" />
               {clearingAll ? 'جارٍ التفريغ...' : 'تفريغ المحتوى الحالي'}
@@ -291,8 +297,10 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
         </div>
       </div>
 
-      <div className="surface-muted p-3.5 sm:p-4 flex flex-wrap items-center gap-2">
-        <span className="text-xs font-bold text-[#5B6B7F] ml-1">إضافة ونشر مباشر:</span>
+      <div className="rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-[#F8FAFC] dark:bg-[#111827] p-3.5 sm:p-4 flex flex-wrap items-center gap-2">
+        <span className="text-xs font-bold text-[#5B6B7F] dark:text-slate-300 ml-1">
+          إضافة ونشر مباشر:
+        </span>
         <button
           type="button"
           onClick={() => openNew('post')}
@@ -320,9 +328,12 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
       </div>
 
       {editing ? (
-        <form onSubmit={handleSave} className="card-flat p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0]">
-            <h3 className="text-lg font-bold text-[#1E293B]">
+        <form
+          onSubmit={handleSave}
+          className="rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-white dark:bg-[#111827] p-5 sm:p-6 space-y-4"
+        >
+          <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0] dark:border-white/15">
+            <h3 className="text-lg font-bold text-[#1E293B] dark:text-white">
               {isNew
                 ? formMode === 'video'
                   ? 'نشر فيديو جديد'
@@ -334,7 +345,7 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="btn-outline w-9 h-9 cursor-pointer"
+              className={`${outlineBtnClass} w-9 h-9 cursor-pointer`}
               aria-label="إغلاق"
             >
               <X className="w-4 h-4" />
@@ -343,23 +354,25 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <label className="space-y-1 sm:col-span-2 lg:col-span-3">
-              <span className="text-xs font-bold text-[#5B6B7F]">العنوان *</span>
+              <span className="text-xs font-bold text-[#5B6B7F] dark:text-slate-300">العنوان *</span>
               <input
                 type="text"
                 required
                 value={editing.title}
                 onChange={(e) => setEditing({ ...editing, title: e.target.value })}
                 placeholder="اكتب عنوان المنشور أو الفيديو"
-                className="input-flat w-full px-3.5 py-2 text-sm"
+                className={`${inputThemeClass} px-3.5 py-2 text-sm`}
               />
             </label>
 
             <label className="space-y-1 sm:col-span-2">
-              <span className="text-xs font-bold text-[#5B6B7F]">القسم الذي يُعرض فيه المحتوى</span>
+              <span className="text-xs font-bold text-[#5B6B7F] dark:text-slate-300">
+                القسم الذي يُعرض فيه المحتوى
+              </span>
               <select
                 value={editing.sectionId}
                 onChange={(e) => setEditing({ ...editing, sectionId: e.target.value })}
-                className="input-flat w-full px-3.5 py-2 text-sm font-bold"
+                className={`${inputThemeClass} px-3.5 py-2 text-sm font-bold`}
               >
                 <option value="">بدون قسم (غير معروض في الرئيسية)</option>
                 {sections.map((s) => (
@@ -371,7 +384,7 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
             </label>
 
             <label className="space-y-1">
-              <span className="text-xs font-bold text-[#5B6B7F]">حالة النشر</span>
+              <span className="text-xs font-bold text-[#5B6B7F] dark:text-slate-300">حالة النشر</span>
               <select
                 value={editing.status}
                 onChange={(e) =>
@@ -380,7 +393,7 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
                     status: e.target.value === 'published' ? 'published' : 'draft',
                   })
                 }
-                className="input-flat w-full px-3.5 py-2 text-sm font-bold"
+                className={`${inputThemeClass} px-3.5 py-2 text-sm font-bold`}
               >
                 <option value="published">نشر مباشر على الموقع</option>
                 <option value="draft">حفظ كمسودة</option>
@@ -388,7 +401,7 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
             </label>
 
             <label className="space-y-1 sm:col-span-2 lg:col-span-3">
-              <span className="text-xs font-bold text-[#5B6B7F]">
+              <span className="text-xs font-bold text-[#5B6B7F] dark:text-slate-300">
                 رابط الفيديو (يوتيوب، فيميو، تيك توك، فيسبوك، أو ملف mp4 مباشر)
               </span>
               <input
@@ -397,7 +410,7 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
                 value={editing.videoUrl}
                 onChange={(e) => setEditing({ ...editing, videoUrl: e.target.value })}
                 placeholder="https://www.youtube.com/watch?v=... أو https://www.tiktok.com/@user/video/..."
-                className="input-flat w-full px-3.5 py-2 text-sm font-latin"
+                className={`${inputThemeClass} px-3.5 py-2 text-sm font-latin`}
               />
             </label>
 
@@ -408,32 +421,36 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
             ) : null}
 
             <label className="space-y-1 sm:col-span-2">
-              <span className="text-xs font-bold text-[#5B6B7F]">رابط الصورة الرئيسية من أي موقع (https://)</span>
+              <span className="text-xs font-bold text-[#5B6B7F] dark:text-slate-300">
+                رابط الصورة الرئيسية من أي موقع (https://)
+              </span>
               <input
                 type="url"
                 dir="ltr"
                 value={editing.imageUrl}
                 onChange={(e) => setEditing({ ...editing, imageUrl: e.target.value })}
                 placeholder="https://..."
-                className="input-flat w-full px-3.5 py-2 text-sm font-latin"
+                className={`${inputThemeClass} px-3.5 py-2 text-sm font-latin`}
               />
             </label>
 
             <label className="space-y-1">
-              <span className="text-xs font-bold text-[#5B6B7F]">رابط خارجي (اختياري)</span>
+              <span className="text-xs font-bold text-[#5B6B7F] dark:text-slate-300">
+                رابط خارجي (اختياري)
+              </span>
               <input
                 type="url"
                 dir="ltr"
                 value={editing.externalUrl}
                 onChange={(e) => setEditing({ ...editing, externalUrl: e.target.value })}
                 placeholder="https://..."
-                className="input-flat w-full px-3.5 py-2 text-sm font-latin"
+                className={`${inputThemeClass} px-3.5 py-2 text-sm font-latin`}
               />
             </label>
 
             {editing.imageUrl.trim().startsWith('https://') ? (
               <div className="sm:col-span-2 lg:col-span-3">
-                <div className="w-40 aspect-[4/3] rounded overflow-hidden border border-[#E2E8F0] bg-[#F4F6F9]">
+                <div className="w-40 aspect-[4/3] rounded overflow-hidden border border-[#E2E8F0] dark:border-white/15 bg-[#F4F6F9] dark:bg-[#0F172A]">
                   <SmartImage
                     src={editing.imageUrl}
                     alt="معاينة الصورة"
@@ -445,7 +462,7 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
             ) : null}
 
             <label className="space-y-1 sm:col-span-2 lg:col-span-3">
-              <span className="text-xs font-bold text-[#5B6B7F]">
+              <span className="text-xs font-bold text-[#5B6B7F] dark:text-slate-300">
                 صور إضافية (اختياري — رابط https:// واحد في كل سطر، حتى 8 صور)
               </span>
               <textarea
@@ -454,19 +471,21 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
                 value={editing.extraImagesText}
                 onChange={(e) => setEditing({ ...editing, extraImagesText: e.target.value })}
                 placeholder={'https://example.com/photo-1.jpg\nhttps://example.com/photo-2.jpg'}
-                className="input-flat w-full p-3 text-xs font-latin"
+                className={`${inputThemeClass} p-3 text-xs font-latin`}
               />
             </label>
           </div>
 
           <label className="space-y-1 block">
-            <span className="text-xs font-bold text-[#5B6B7F]">النص والتفاصيل</span>
+            <span className="text-xs font-bold text-[#5B6B7F] dark:text-slate-300">
+              النص والتفاصيل
+            </span>
             <textarea
               rows={5}
               value={editing.description}
               onChange={(e) => setEditing({ ...editing, description: e.target.value })}
               placeholder="اكتب نص المنشور أو وصف الفيديو..."
-              className="input-flat w-full p-3 text-sm"
+              className={`${inputThemeClass} p-3 text-sm`}
             />
           </label>
 
@@ -491,10 +510,10 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
           return (
             <div
               key={l.id}
-              className="card-flat p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className="rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-white dark:bg-[#111827] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="border border-[#E2E8F0] bg-[#F4F6F9] w-14 h-11 rounded overflow-hidden shrink-0 relative">
+                <div className="border border-[#E2E8F0] dark:border-white/15 bg-[#F4F6F9] dark:bg-[#0F172A] w-14 h-11 rounded overflow-hidden shrink-0 relative">
                   <SmartImage
                     src={thumb}
                     alt={l.title}
@@ -508,16 +527,16 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
                   ) : null}
                 </div>
                 <div className="min-w-0">
-                  <h4 className="font-bold text-[#1E293B] text-sm sm:text-base truncate">
+                  <h4 className="font-bold text-[#1E293B] dark:text-white text-sm sm:text-base truncate">
                     {l.title}
                   </h4>
-                  <p className="text-xs text-[#5B6B7F] flex flex-wrap items-center gap-2 tabular-nums">
+                  <p className="text-xs text-[#5B6B7F] dark:text-slate-400 flex flex-wrap items-center gap-2 tabular-nums">
                     {assignedSection ? (
-                      <span className="px-2 py-0.5 rounded bg-[#0B3B60] text-white font-bold text-[11px]">
+                      <span className="px-2 py-0.5 rounded bg-[#0B3B60] dark:bg-sky-600 text-white font-bold text-[11px]">
                         {assignedSection.name}
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded bg-[#F4F6F9] text-[#5B6B7F] text-[11px]">
+                      <span className="px-2 py-0.5 rounded bg-[#F4F6F9] dark:bg-slate-800 text-[#5B6B7F] dark:text-slate-300 text-[11px]">
                         بدون قسم
                       </span>
                     )}
@@ -543,7 +562,7 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`معاينة ${l.title}`}
-                    className="btn-outline w-9 h-9"
+                    className={`${outlineBtnClass} w-9 h-9`}
                   >
                     <Eye className="w-4 h-4" />
                   </a>
@@ -552,7 +571,7 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
                   type="button"
                   onClick={() => openEdit(l)}
                   aria-label={`تعديل ${l.title}`}
-                  className="btn-outline w-9 h-9 cursor-pointer"
+                  className={`${outlineBtnClass} w-9 h-9 cursor-pointer`}
                 >
                   <Pencil className="w-4 h-4" />
                 </button>
@@ -560,7 +579,7 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
                   type="button"
                   onClick={() => void handleDelete(l)}
                   aria-label={`حذف ${l.title}`}
-                  className="btn-outline w-9 h-9 text-[#B42318] cursor-pointer"
+                  className={`${outlineBtnClass} w-9 h-9 text-[#B42318] dark:text-red-300 cursor-pointer`}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -570,7 +589,7 @@ export function AdminListingsTab({ listings, sections, onChanged, onNotify }: Pr
         })}
 
         {visible.length === 0 ? (
-          <div className="surface-muted p-8 text-center text-sm text-[#5B6B7F]">
+          <div className="rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-[#F8FAFC] dark:bg-[#111827] p-8 text-center text-sm text-[#5B6B7F] dark:text-slate-300">
             لا توجد منشورات أو محتوى في هذا العرض بعد.
           </div>
         ) : null}

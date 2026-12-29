@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, GripHorizontal, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, GripHorizontal, RefreshCw, X } from 'lucide-react';
 import type { Listing } from '../types';
 import { SmartImage } from './SmartImage';
 import { VideoEmbed } from './VideoEmbed';
@@ -11,7 +11,7 @@ interface Props {
   onClose: () => void;
 }
 
-interface HlsQualityLevel {
+interface QualityLevel {
   index: number;
   label: string;
 }
@@ -24,8 +24,51 @@ interface HlsController {
   stopLoad: () => void;
   loadSource: (url: string) => void;
   attachMedia: (video: HTMLVideoElement) => void;
-  on: (event: string, cb: () => void) => void;
+  on: (event: string, cb: (...args: unknown[]) => void) => void;
   destroy: () => void;
+}
+
+interface MpegTsPlayer {
+  attachMediaElement: (video: HTMLVideoElement) => void;
+  load: () => void;
+  play: () => Promise<void> | void;
+  pause: () => void;
+  unload: () => void;
+  destroy: () => void;
+}
+
+interface DashPlayerInstance {
+  initialize: (video: HTMLVideoElement, url: string, autoPlay: boolean) => void;
+  getBitrateInfoListFor?: (type: 'video') => Array<{ height?: number; bitrate?: number }>;
+  setQualityFor?: (type: 'video', value: number) => void;
+  setAutoSwitchQualityFor?: (type: 'video', value: boolean) => void;
+  reset: () => void;
+}
+
+type StreamKind = 'hls' | 'mpegts' | 'dash' | 'native';
+
+const PROXY_BASE =
+  (import.meta.env?.VITE_IPTV_PROXY_URL as string | undefined)?.trim() || '';
+
+function buildProxiedUrl(rawUrl: string): string {
+  if (!PROXY_BASE) return rawUrl;
+  const sep = PROXY_BASE.includes('?') ? '&' : '?';
+  return `${PROXY_BASE}${sep}url=${encodeURIComponent(rawUrl)}`;
+}
+
+function detectStreamKind(url: string, video: HTMLVideoElement): StreamKind {
+  const clean = url.split('?')[0].toLowerCase();
+  if (/\.mpd$/i.test(clean)) return 'dash';
+  if (/\.m3u8$/i.test(clean)) {
+    if (video.canPlayType('application/vnd.apple.mpegurl')) return 'native';
+    return 'hls';
+  }
+  if (/\.ts($|\/)/i.test(clean) || /\/mpegts/i.test(clean)) return 'mpegts';
+  return 'native';
+}
+
+function isDirectStreamUrl(url: string): boolean {
+  return /\.(m3u8|mpd|ts|mp4|webm|ogg)(\?.*)?$/i.test(url.trim());
 }
 
 export function MediaViewerModal({
@@ -36,8 +79,12 @@ export function MediaViewerModal({
 }: Props) {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [swipeX, setSwipeX] = useState(0);
-  const [hlsQualities, setHlsQualities] = useState<HlsQualityLevel[]>([]);
+  const [qualities, setQualities] = useState<QualityLevel[]>([]);
   const [selectedQuality, setSelectedQuality] = useState<number>(-1);
+  const [streamKind, setStreamKind] = useState<StreamKind>('native');
+  const [streamError, setStreamError] = useState<string | null>(null);
+  const [usedProxy, setUsedProxy] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
   const [isPausedByUser, setIsPausedByUser] = useState(false);
 
   const dragRef = useRef<{
@@ -48,9 +95,10 @@ export function MediaViewerModal({
   } | null>(null);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const pushedHistoryRef = useRef(false);
-  const hlsVideoRef = useRef<HTMLVideoElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<HlsController | null>(null);
-  const isHlsStreamRef = useRef(false);
+  const mpegtsRef = useRef<MpegTsPlayer | null>(null);
+  const dashRef = useRef<DashPlayerInstance | null>(null);
 
   const imageItems = items.filter((entry) => !entry.videoUrl);
   const currentIndex = item
@@ -58,6 +106,31 @@ export function MediaViewerModal({
     : -1;
   const canNavigateImages =
     Boolean(item && !item.videoUrl && onSelectItem && currentIndex !== -1 && imageItems.length > 1);
+
+  const cleanupPlayers = () => {
+    if (hlsRef.current) {
+      hlsRef.current.destroy();
+      hlsRef.current = null;
+    }
+    if (mpegtsRef.current) {
+      try {
+        mpegtsRef.current.pause();
+        mpegtsRef.current.unload();
+        mpegtsRef.current.destroy();
+      } catch {
+        // Ignore cleanup errors
+      }
+      mpegtsRef.current = null;
+    }
+    if (dashRef.current) {
+      try {
+        dashRef.current.reset();
+      } catch {
+        // Ignore cleanup errors
+      }
+      dashRef.current = null;
+    }
+  };
 
   const goToIndex = (nextIndex: number) => {
     if (!canNavigateImages || !onSelectItem) return;
@@ -71,6 +144,8 @@ export function MediaViewerModal({
 
     setOffset({ x: 0, y: 0 });
     setSwipeX(0);
+    setUsedProxy(false);
+    setStreamError(null);
     window.history.pushState({ mediaViewer: true }, '');
     pushedHistoryRef.current = true;
 
@@ -86,90 +161,158 @@ export function MediaViewerModal({
   }, [item?.id, onClose]);
 
   const videoUrl = item?.videoUrl || '';
-  const isHlsStream = /\.m3u8(\?.*)?$/i.test(videoUrl);
+  const useDirectVideoPlayer = Boolean(videoUrl && isDirectStreamUrl(videoUrl));
 
   useEffect(() => {
-    const video = hlsVideoRef.current;
-    setHlsQualities([]);
+    const video = videoRef.current;
+    setQualities([]);
     setSelectedQuality(-1);
+    setStreamError(null);
     setIsPausedByUser(false);
-    isHlsStreamRef.current = false;
+    cleanupPlayers();
 
-    if (hlsRef.current) {
-      hlsRef.current.destroy();
-      hlsRef.current = null;
-    }
+    if (!item || !videoUrl || !useDirectVideoPlayer || !video) return;
 
-    if (!item || !videoUrl || !isHlsStream || !video) return;
+    const rawUrl = videoUrl.trim();
+    const targetUrl = usedProxy ? buildProxiedUrl(rawUrl) : rawUrl;
+    const kind = detectStreamKind(rawUrl, video);
+    setStreamKind(kind);
 
     let active = true;
 
-    const attachHls = async () => {
-      if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        isHlsStreamRef.current = true;
-        video.src = videoUrl;
-        void video.play().catch(() => {});
+    const triggerFallbackOrError = (reason: string) => {
+      if (!active) return;
+      if (PROXY_BASE && !usedProxy && /^https?:\/\//i.test(rawUrl)) {
+        setUsedProxy(true);
         return;
       }
+      setStreamError(reason);
+    };
 
-      try {
-        const mod = await import('hls.js');
-        const Hls = mod.default;
-        if (!active) return;
+    const attachStream = async () => {
+      if (kind === 'hls') {
+        try {
+          const mod = await import('hls.js');
+          const Hls = mod.default;
+          if (!active) return;
 
-        if (Hls.isSupported()) {
-          isHlsStreamRef.current = true;
-          const hls = new Hls({
-            enableWorker: true,
-            maxBufferLength: 10,
-            maxMaxBufferLength: 20,
-          }) as unknown as HlsController;
+          if (Hls.isSupported()) {
+            const hls = new Hls({
+              enableWorker: true,
+              maxBufferLength: 10,
+              maxMaxBufferLength: 20,
+            }) as unknown as HlsController;
 
-          hlsRef.current = hls;
-          hls.loadSource(videoUrl);
-          hls.attachMedia(video);
+            hlsRef.current = hls;
+            hls.loadSource(targetUrl);
+            hls.attachMedia(video);
 
-          hls.on(Hls.Events.MANIFEST_PARSED, () => {
-            if (!active) return;
-            const mapped: HlsQualityLevel[] = (hls.levels || []).map((lvl, idx) => ({
-              index: idx,
-              label: lvl.height ? `${lvl.height}p` : `جودة ${idx + 1}`,
-            }));
-            setHlsQualities(mapped);
-            setSelectedQuality(-1);
-            void video.play().catch(() => {});
-          });
-          return;
+            hls.on(Hls.Events.MANIFEST_PARSED, () => {
+              if (!active) return;
+              const mapped: QualityLevel[] = (hls.levels || []).map((lvl, idx) => ({
+                index: idx,
+                label: lvl.height ? `${lvl.height}p` : `جودة ${idx + 1}`,
+              }));
+              setQualities(mapped);
+              setSelectedQuality(-1);
+              void video.play().catch(() => {});
+            });
+
+            hls.on(Hls.Events.ERROR, (_ev, data) => {
+              const errData = data as { fatal?: boolean; type?: string };
+              if (errData?.fatal) {
+                triggerFallbackOrError(
+                  errData.type === 'networkError'
+                    ? 'تعذر الوصول للبث (قد يكون محظوراً جغرافياً أو مقيداً بـ CORS).'
+                    : 'تعذر فك ترميز بث HLS في المتصفح.',
+                );
+              }
+            });
+            return;
+          }
+        } catch {
+          // Fallback to native video element
         }
-      } catch {
-        // Fallback to native video element
       }
 
-      isHlsStreamRef.current = false;
-      video.src = videoUrl;
+      if (kind === 'mpegts') {
+        try {
+          const mod = await import('mpegts.js');
+          const mpegts = mod.default as unknown as {
+            isSupported?: () => boolean;
+            createPlayer?: (
+              mediaDataSource: { type: string; url: string; isLive: boolean },
+              config?: Record<string, unknown>,
+            ) => MpegTsPlayer;
+          };
+          if (!active) return;
+
+          if (mpegts?.isSupported?.() && mpegts.createPlayer) {
+            const player = mpegts.createPlayer(
+              { type: 'mpegts', url: targetUrl, isLive: true },
+              { enableWorker: true, lazyLoad: true },
+            );
+            mpegtsRef.current = player;
+            player.attachMediaElement(video);
+            player.load();
+            void Promise.resolve(player.play()).catch(() => {});
+            return;
+          }
+        } catch {
+          // Fallback to native video element
+        }
+      }
+
+      if (kind === 'dash') {
+        try {
+          const dashMod = await import('dashjs');
+          const dashjs = dashMod.default as unknown as {
+            MediaPlayer?: () => { create: () => DashPlayerInstance };
+          };
+          if (!active) return;
+
+          const player = dashjs?.MediaPlayer?.().create();
+          if (player) {
+            dashRef.current = player;
+            player.initialize(video, targetUrl, true);
+            const list = player.getBitrateInfoListFor?.('video') || [];
+            const mapped: QualityLevel[] = list.map((b, idx) => ({
+              index: idx,
+              label: b.height ? `${b.height}p` : `جودة ${idx + 1}`,
+            }));
+            setQualities(mapped);
+            return;
+          }
+        } catch {
+          // Fallback to native video element
+        }
+      }
+
+      video.src = targetUrl;
+      video.load();
       void video.play().catch(() => {});
     };
 
-    void attachHls();
+    void attachStream();
 
     return () => {
       active = false;
-      if (hlsRef.current) {
-        hlsRef.current.destroy();
-        hlsRef.current = null;
-      }
+      cleanupPlayers();
     };
-  }, [item?.id, videoUrl, isHlsStream]);
+  }, [item?.id, videoUrl, useDirectVideoPlayer, usedProxy, retryNonce]);
 
-  const handleHlsPause = () => {
+  const handleVideoPause = () => {
     setIsPausedByUser(true);
     if (hlsRef.current) {
       hlsRef.current.stopLoad();
     }
+    if (mpegtsRef.current) {
+      mpegtsRef.current.unload();
+    }
   };
 
-  const handleHlsPlay = () => {
-    const video = hlsVideoRef.current;
+  const handleVideoPlay = () => {
+    const video = videoRef.current;
     if (!video || !videoUrl) return;
 
     if (hlsRef.current) {
@@ -178,9 +321,17 @@ export function MediaViewerModal({
       return;
     }
 
-    if (isPausedByUser && !isHlsStreamRef.current) {
+    if (mpegtsRef.current) {
       setIsPausedByUser(false);
-      video.src = videoUrl;
+      mpegtsRef.current.load();
+      void Promise.resolve(mpegtsRef.current.play()).catch(() => {});
+      return;
+    }
+
+    if (isPausedByUser && streamKind === 'native') {
+      setIsPausedByUser(false);
+      const rawUrl = videoUrl.trim();
+      video.src = usedProxy ? buildProxiedUrl(rawUrl) : rawUrl;
       video.load();
       void video.play().catch(() => {});
     }
@@ -192,6 +343,19 @@ export function MediaViewerModal({
       hlsRef.current.currentLevel = levelIndex;
       hlsRef.current.loadLevel = levelIndex;
     }
+    if (dashRef.current) {
+      if (levelIndex < 0) {
+        dashRef.current.setAutoSwitchQualityFor?.('video', true);
+      } else {
+        dashRef.current.setAutoSwitchQualityFor?.('video', false);
+        dashRef.current.setQualityFor?.('video', levelIndex);
+      }
+    }
+  };
+
+  const handleRetryStream = () => {
+    setStreamError(null);
+    setRetryNonce((n) => n + 1);
   };
 
   const closeViewer = () => {
@@ -357,21 +521,32 @@ export function MediaViewerModal({
               <span>إغلاق</span>
             </button>
 
-            {isHlsStream ? (
+            {useDirectVideoPlayer && (streamKind === 'hls' || streamKind === 'dash') ? (
               <select
                 aria-label="جودة البث"
                 value={selectedQuality}
                 onChange={(e) => handleQualityChange(Number(e.target.value))}
-                disabled={hlsQualities.length <= 1}
+                disabled={qualities.length <= 1}
                 className="px-2 py-1 rounded-md bg-[#0F172A] border border-white/20 text-xs font-bold text-white cursor-pointer disabled:opacity-80 disabled:cursor-default"
               >
                 <option value={-1}>تلقائي</option>
-                {hlsQualities.map((q) => (
+                {qualities.map((q) => (
                   <option key={q.index} value={q.index}>
                     {q.label}
                   </option>
                 ))}
               </select>
+            ) : null}
+
+            {useDirectVideoPlayer ? (
+              <button
+                type="button"
+                onClick={handleRetryStream}
+                aria-label="إعادة تشغيل البث"
+                className="px-2 py-1 rounded-md bg-[#0F172A] border border-white/20 text-xs font-bold text-white flex items-center gap-1 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+              </button>
             ) : null}
           </div>
 
@@ -383,17 +558,36 @@ export function MediaViewerModal({
           </div>
         </div>
 
-        <div className="aspect-video w-full bg-black">
-          {isHlsStream ? (
-            <video
-              ref={hlsVideoRef}
-              controls
-              playsInline
-              preload="none"
-              onPause={handleHlsPause}
-              onPlay={handleHlsPlay}
-              className="w-full h-full bg-black"
-            />
+        <div className="relative aspect-video w-full bg-black">
+          {useDirectVideoPlayer ? (
+            <>
+              <video
+                ref={videoRef}
+                controls
+                playsInline
+                preload="none"
+                onPause={handleVideoPause}
+                onPlay={handleVideoPlay}
+                onError={() =>
+                  triggerFallbackOrError(
+                    'تعذر تشغيل هذا البث (قد يكون الرابط منتهياً أو محظوراً من المتصفح).',
+                  )
+                }
+                className="w-full h-full bg-black"
+              />
+              {streamError ? (
+                <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center gap-2 p-4 text-center">
+                  <p className="text-xs sm:text-sm font-bold text-red-300">{streamError}</p>
+                  <button
+                    type="button"
+                    onClick={handleRetryStream}
+                    className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer"
+                  >
+                    إعادة المحاولة
+                  </button>
+                </div>
+              ) : null}
+            </>
           ) : (
             <VideoEmbed url={videoUrl} title={item.title} />
           )}

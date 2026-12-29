@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, GripHorizontal, Maximize2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, GripHorizontal, X } from 'lucide-react';
 import type { Listing } from '../types';
 import { SmartImage } from './SmartImage';
 import { VideoEmbed } from './VideoEmbed';
@@ -49,7 +49,6 @@ export function MediaViewerModal({
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const pushedHistoryRef = useRef(false);
   const hlsVideoRef = useRef<HTMLVideoElement | null>(null);
-  const videoContainerRef = useRef<HTMLDivElement | null>(null);
   const hlsRef = useRef<HlsController | null>(null);
   const isHlsStreamRef = useRef(false);
 
@@ -195,20 +194,6 @@ export function MediaViewerModal({
     }
   };
 
-  const handleFullscreen = async () => {
-    const el = videoContainerRef.current || hlsVideoRef.current;
-    if (!el) return;
-    try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      } else if (el.requestFullscreen) {
-        await el.requestFullscreen();
-      }
-    } catch {
-      // Ignore fullscreen errors on unsupported devices
-    }
-  };
-
   const closeViewer = () => {
     if (pushedHistoryRef.current) {
       pushedHistoryRef.current = false;
@@ -351,7 +336,6 @@ export function MediaViewerModal({
       className="fixed top-14 sm:top-16 inset-x-0 z-50 pointer-events-none px-2.5 sm:px-4"
     >
       <div
-        ref={videoContainerRef}
         style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }}
         className="pointer-events-auto w-full max-w-2xl mx-auto bg-[#0F172A] border border-white/20 rounded-xl overflow-hidden shadow-2xl touch-none"
       >
@@ -373,12 +357,13 @@ export function MediaViewerModal({
               <span>إغلاق</span>
             </button>
 
-            {isHlsStream && hlsQualities.length > 0 ? (
+            {isHlsStream ? (
               <select
                 aria-label="جودة البث"
                 value={selectedQuality}
                 onChange={(e) => handleQualityChange(Number(e.target.value))}
-                className="px-2 py-1 rounded-md bg-[#0F172A] border border-white/20 text-xs font-bold text-white cursor-pointer"
+                disabled={hlsQualities.length <= 1}
+                className="px-2 py-1 rounded-md bg-[#0F172A] border border-white/20 text-xs font-bold text-white cursor-pointer disabled:opacity-80 disabled:cursor-default"
               >
                 <option value={-1}>تلقائي</option>
                 {hlsQualities.map((q) => (
@@ -387,18 +372,6 @@ export function MediaViewerModal({
                   </option>
                 ))}
               </select>
-            ) : null}
-
-            {isHlsStream ? (
-              <button
-                type="button"
-                onClick={handleFullscreen}
-                aria-label="ملء الشاشة"
-                className="px-2.5 py-1 rounded-md bg-[#0F172A] hover:bg-[#1E293B] border border-white/20 text-xs font-bold text-white flex items-center gap-1 cursor-pointer"
-              >
-                <Maximize2 className="w-3.5 h-3.5" />
-                <span>ملء الشاشة</span>
-              </button>
             ) : null}
           </div>
 

@@ -27,6 +27,7 @@ export function MediaViewerModal({
   } | null>(null);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const pushedHistoryRef = useRef(false);
+  const hlsVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const imageItems = items.filter((entry) => !entry.videoUrl);
   const currentIndex = item
@@ -60,6 +61,54 @@ export function MediaViewerModal({
       window.removeEventListener('popstate', handlePopState);
     };
   }, [item?.id, onClose]);
+
+  const videoUrl = item?.videoUrl || '';
+  const isHlsStream = /\.m3u8(\?.*)?$/i.test(videoUrl);
+
+  useEffect(() => {
+    const video = hlsVideoRef.current;
+    if (!item || !videoUrl || !isHlsStream || !video) return;
+
+    let hlsInstance: { destroy: () => void } | null = null;
+    let active = true;
+
+    const attachHls = async () => {
+      if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = videoUrl;
+        void video.play().catch(() => {});
+        return;
+      }
+
+      try {
+        const mod = await import('hls.js');
+        const Hls = mod.default;
+        if (!active) return;
+
+        if (Hls.isSupported()) {
+          const hls = new Hls({ enableWorker: true });
+          hlsInstance = hls;
+          hls.loadSource(videoUrl);
+          hls.attachMedia(video);
+          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            void video.play().catch(() => {});
+          });
+          return;
+        }
+      } catch {
+        // Fallback to native video element
+      }
+
+      video.src = videoUrl;
+      void video.play().catch(() => {});
+    };
+
+    void attachHls();
+
+    return () => {
+      active = false;
+      if (hlsInstance) hlsInstance.destroy();
+    };
+  }, [item?.id, videoUrl, isHlsStream]);
 
   const closeViewer = () => {
     if (pushedHistoryRef.current) {
@@ -232,7 +281,16 @@ export function MediaViewerModal({
         </div>
 
         <div className="aspect-video w-full bg-black">
-          <VideoEmbed url={item.videoUrl || ''} title={item.title} />
+          {isHlsStream ? (
+            <video
+              ref={hlsVideoRef}
+              controls
+              playsInline
+              className="w-full h-full bg-black"
+            />
+          ) : (
+            <VideoEmbed url={videoUrl} title={item.title} />
+          )}
         </div>
       </div>
     </div>

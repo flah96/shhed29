@@ -97,6 +97,12 @@ async function loadFeedItems(source: FeedSource): Promise<Listing[]> {
   return fetchAndParseFeed(source);
 }
 
+const inputThemeClass =
+  'w-full rounded-lg border border-[#CBD5E1] dark:border-white/20 bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none focus:border-[#0B3B60] dark:focus:border-sky-400';
+
+const outlineBtnClass =
+  'rounded-lg border border-[#CBD5E1] dark:border-white/20 bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#334155] inline-flex items-center justify-center transition-colors';
+
 export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }: Props) {
   const [editing, setEditing] = useState<FeedForm | null>(null);
   const [isNew, setIsNew] = useState(false);
@@ -323,7 +329,7 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-[#5B6B7F]">
+        <p className="text-sm text-[#5B6B7F] dark:text-slate-300">
           أضف أي رابط JSON أو RSS أو صفحة ويب أو فيديو ليُجلب ويُنشر تلقائياً.
         </p>
         <div className="flex flex-wrap items-center gap-2">
@@ -350,15 +356,18 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
       </div>
 
       {editing ? (
-        <form onSubmit={handleSave} className="card-flat p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0]">
-            <h3 className="text-lg font-bold text-[#1E293B]">
+        <form
+          onSubmit={handleSave}
+          className="rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-white dark:bg-[#111827] p-5 sm:p-6 space-y-4"
+        >
+          <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0] dark:border-white/15">
+            <h3 className="text-lg font-bold text-[#1E293B] dark:text-white">
               {isNew ? 'إضافة رابط تغذية' : `تعديل: ${getFeedDisplayLabel(editing.feedUrl, editing.id)}`}
             </h3>
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="btn-outline w-9 h-9 cursor-pointer"
+              className={`${outlineBtnClass} w-9 h-9 cursor-pointer`}
               aria-label="إغلاق"
             >
               <X className="w-4 h-4" />
@@ -367,23 +376,23 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <label className="space-y-1 sm:col-span-2 lg:col-span-3">
-              <span className="text-xs font-bold text-[#5B6B7F]">الرابط (https://)</span>
+              <span className="text-xs font-bold text-[#5B6B7F] dark:text-slate-300">الرابط (https://)</span>
               <input
                 type="url"
                 dir="ltr"
                 value={editing.feedUrl}
                 onChange={(e) => setEditing({ ...editing, feedUrl: e.target.value })}
                 placeholder="https://example.com/feed.json أو https://www.tiktok.com/@user/video/..."
-                className="input-flat w-full px-3.5 py-2 text-sm font-latin"
+                className={`${inputThemeClass} px-3.5 py-2 text-sm font-latin`}
               />
             </label>
 
             <label className="space-y-1">
-              <span className="text-xs font-bold text-[#5B6B7F]">نوع الرابط</span>
+              <span className="text-xs font-bold text-[#5B6B7F] dark:text-slate-300">نوع الرابط</span>
               <select
                 value={editing.format}
                 onChange={(e) => setEditing({ ...editing, format: e.target.value as FeedFormat })}
-                className="input-flat w-full px-3.5 py-2 text-sm"
+                className={`${inputThemeClass} px-3.5 py-2 text-sm`}
               >
                 {(['auto', 'json', 'rss'] as FeedFormat[]).map((fmt) => (
                   <option key={fmt} value={fmt}>
@@ -394,11 +403,11 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
             </label>
 
             <label className="space-y-1 sm:col-span-2">
-              <span className="text-xs font-bold text-[#5B6B7F]">القسم الذي يُعرض فيه المحتوى</span>
+              <span className="text-xs font-bold text-[#5B6B7F] dark:text-slate-300">القسم الذي يُعرض فيه المحتوى</span>
               <select
                 value={editing.sectionId}
                 onChange={(e) => setEditing({ ...editing, sectionId: e.target.value })}
-                className="input-flat w-full px-3.5 py-2 text-sm font-bold"
+                className={`${inputThemeClass} px-3.5 py-2 text-sm font-bold`}
               >
                 <option value="">بدون قسم (غير معروض في الرئيسية)</option>
                 {sections.map((s) => (
@@ -409,7 +418,7 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
               </select>
             </label>
 
-            <label className="flex items-center gap-2 text-sm font-bold text-[#1E293B] cursor-pointer pt-2">
+            <label className="flex items-center gap-2 text-sm font-bold text-[#1E293B] dark:text-white cursor-pointer pt-2">
               <input
                 type="checkbox"
                 checked={editing.autoPublish}
@@ -419,7 +428,7 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
               <span>نشر المحتوى تلقائياً فور الجلب</span>
             </label>
 
-            <label className="flex items-center gap-2 text-sm font-bold text-[#1E293B] cursor-pointer pt-2">
+            <label className="flex items-center gap-2 text-sm font-bold text-[#1E293B] dark:text-white cursor-pointer pt-2">
               <input
                 type="checkbox"
                 checked={editing.active}
@@ -441,7 +450,7 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="btn-outline px-4 py-2 text-sm font-bold cursor-pointer"
+              className={`${outlineBtnClass} px-4 py-2 text-sm font-bold cursor-pointer`}
             >
               إلغاء
             </button>
@@ -450,13 +459,13 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
       ) : null}
 
       {importTarget ? (
-        <div className="card-flat p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0]">
+        <div className="rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-white dark:bg-[#111827] p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0] dark:border-white/15">
             <div>
-              <h3 className="text-base font-bold text-[#1E293B]">
+              <h3 className="text-base font-bold text-[#1E293B] dark:text-white">
                 استيراد ملف تغذية: {getFeedDisplayLabel(importTarget.feedUrl, importTarget.id)}
               </h3>
-              <p className="text-xs text-[#5B6B7F] mt-1">
+              <p className="text-xs text-[#5B6B7F] dark:text-slate-300 mt-1">
                 استخدم هذا الخيار إذا أردت لصق محتوى JSON أو RSS/XML أو رفعه مباشرة من جهازك.
               </p>
             </div>
@@ -466,7 +475,7 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
                 setImportTarget(null);
                 setImportText('');
               }}
-              className="btn-outline w-9 h-9 cursor-pointer"
+              className={`${outlineBtnClass} w-9 h-9 cursor-pointer`}
               aria-label="إغلاق"
             >
               <X className="w-4 h-4" />
@@ -477,14 +486,14 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
             <button
               type="button"
               onClick={() => setImportText(SAMPLE_FEED_JSON)}
-              className="btn-outline px-3.5 py-1.5 text-xs font-bold cursor-pointer"
+              className={`${outlineBtnClass} px-3.5 py-1.5 text-xs font-bold cursor-pointer`}
             >
               إدراج نموذج تجريبي للتنسيق
             </button>
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="btn-outline px-3.5 py-1.5 text-xs font-bold gap-1.5 cursor-pointer"
+              className={`${outlineBtnClass} px-3.5 py-1.5 text-xs font-bold gap-1.5 cursor-pointer`}
             >
               <Upload className="w-3.5 h-3.5" />
               رفع ملف من الجهاز
@@ -504,7 +513,7 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
             value={importText}
             onChange={(e) => setImportText(e.target.value)}
             placeholder='{"listings": [...]} أو محتوى ملف RSS / XML'
-            className="input-flat w-full p-3 text-xs font-latin"
+            className={`${inputThemeClass} p-3 text-xs font-latin`}
           />
 
           <div className="flex items-center gap-3">
@@ -522,7 +531,7 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
                 setImportTarget(null);
                 setImportText('');
               }}
-              className="btn-outline px-4 py-2 text-sm font-bold cursor-pointer"
+              className={`${outlineBtnClass} px-4 py-2 text-sm font-bold cursor-pointer`}
             >
               إلغاء
             </button>
@@ -538,41 +547,41 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
           return (
             <div
               key={f.id}
-              className="card-flat p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+              className="rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-white dark:bg-[#111827] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
             >
               <div className="space-y-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h4 className="font-bold text-[#1E293B] font-latin" dir="ltr">
+                  <h4 className="font-bold text-[#1E293B] dark:text-white font-latin" dir="ltr">
                     {label}
                   </h4>
                   <span
                     className={`px-2 py-0.5 text-[11px] font-bold rounded ${
                       f.active
-                        ? 'bg-[#E8F1F8] text-[#0B3B60]'
-                        : 'bg-[#F4F6F9] text-[#5B6B7F]'
+                        ? 'bg-[#E8F1F8] dark:bg-sky-500/20 text-[#0B3B60] dark:text-sky-300'
+                        : 'bg-[#F4F6F9] dark:bg-slate-800 text-[#5B6B7F] dark:text-slate-300'
                     }`}
                   >
                     {f.active ? 'نشط' : 'متوقف'}
                   </span>
                   {assignedSection ? (
-                    <span className="px-2 py-0.5 text-[11px] font-bold rounded bg-[#0B3B60] text-white">
+                    <span className="px-2 py-0.5 text-[11px] font-bold rounded bg-[#0B3B60] dark:bg-sky-600 text-white">
                       {assignedSection.name}
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 text-[11px] font-bold rounded bg-[#F4F6F9] text-[#5B6B7F]">
+                    <span className="px-2 py-0.5 text-[11px] font-bold rounded bg-[#F4F6F9] dark:bg-slate-800 text-[#5B6B7F] dark:text-slate-300">
                       بدون قسم
                     </span>
                   )}
                   {f.autoPublish ? (
-                    <span className="px-2 py-0.5 text-[11px] font-bold rounded bg-[#FFF3DC] text-[#8C5100]">
+                    <span className="px-2 py-0.5 text-[11px] font-bold rounded bg-[#FFF3DC] dark:bg-amber-500/25 text-[#8C5100] dark:text-amber-200 border border-amber-300/40 dark:border-amber-400/30">
                       نشر تلقائي
                     </span>
                   ) : null}
                 </div>
-                <p className="text-xs text-[#5B6B7F] font-latin truncate" dir="ltr">
+                <p className="text-xs text-[#5B6B7F] dark:text-slate-300 font-latin truncate" dir="ltr">
                   {f.feedUrl || 'بدون رابط مباشر — استيراد ملفات فقط'}
                 </p>
-                <p className="text-xs text-[#5B6B7F] flex flex-wrap gap-2">
+                <p className="text-xs text-[#5B6B7F] dark:text-slate-400 flex flex-wrap gap-2">
                   <span className="tabular-nums">{count} عنصر محفوظ</span>
                   {f.lastSyncedAt ? (
                     <>
@@ -585,8 +594,8 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
                   <p
                     className={`text-xs font-medium rounded px-2.5 py-1.5 inline-block ${
                       f.lastSyncSummary.startsWith('فشل')
-                        ? 'bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318]'
-                        : 'bg-[#E8F1F8] text-[#0B3B60]'
+                        ? 'bg-[#FEF3F2] dark:bg-red-950/60 border border-[#FECDCA] dark:border-red-500/40 text-[#B42318] dark:text-red-200'
+                        : 'bg-[#E8F1F8] dark:bg-sky-500/20 text-[#0B3B60] dark:text-sky-200'
                     }`}
                   >
                     {f.lastSyncSummary}
@@ -614,7 +623,7 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
                     setImportTarget(f);
                     setImportText('');
                   }}
-                  className="btn-outline px-3 h-9 text-xs font-bold gap-1.5 cursor-pointer"
+                  className={`${outlineBtnClass} px-3 h-9 text-xs font-bold gap-1.5 cursor-pointer`}
                 >
                   <Upload className="w-3.5 h-3.5" />
                   رفع ملف
@@ -623,7 +632,7 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
                   type="button"
                   onClick={() => openEdit(f)}
                   aria-label={`تعديل ${label}`}
-                  className="btn-outline w-9 h-9 cursor-pointer"
+                  className={`${outlineBtnClass} w-9 h-9 cursor-pointer`}
                 >
                   <Pencil className="w-4 h-4" />
                 </button>
@@ -631,7 +640,7 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
                   type="button"
                   onClick={() => void handleDelete(f)}
                   aria-label={`حذف ${label}`}
-                  className="btn-outline w-9 h-9 text-[#B42318] cursor-pointer"
+                  className={`${outlineBtnClass} w-9 h-9 text-[#B42318] dark:text-red-300 cursor-pointer`}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -641,9 +650,9 @@ export function AdminFeedsTab({ feeds, listings, sections, onChanged, onNotify }
         })}
 
         {feeds.length === 0 ? (
-          <div className="surface-muted p-8 text-center space-y-3">
-            <h4 className="font-bold text-[#1E293B]">لا توجد روابط تغذية مربوطة بعد</h4>
-            <p className="text-sm text-[#5B6B7F] max-w-xl mx-auto leading-relaxed">
+          <div className="rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-[#F8FAFC] dark:bg-[#111827] p-8 text-center space-y-3">
+            <h4 className="font-bold text-[#1E293B] dark:text-white">لا توجد روابط تغذية مربوطة بعد</h4>
+            <p className="text-sm text-[#5B6B7F] dark:text-slate-300 max-w-xl mx-auto leading-relaxed">
               اضغط «إضافة رابط جديد» لإدخال الرابط، وسيتولى سدنويا جلب ونشر المحتوى والصور والفيديوهات تلقائياً.
             </p>
           </div>

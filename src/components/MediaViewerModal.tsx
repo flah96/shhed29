@@ -143,7 +143,7 @@ export function MediaViewerModal({
         <button
           type="button"
           onClick={closeViewer}
-          className="fixed top-4 right-4 z-20 bg-white/95 text-[#0F172A] px-3.5 py-2 rounded-lg text-sm font-bold flex items-center gap-1.5 cursor-pointer"
+          className="fixed top-4 right-4 z-20 !bg-white !text-[#0F172A] opacity-100 px-3.5 py-2 rounded-lg text-sm font-bold flex items-center gap-1.5 cursor-pointer shadow"
         >
           <X className="w-4 h-4" />
           <span>إغلاق</span>
@@ -207,23 +207,26 @@ export function MediaViewerModal({
         className="pointer-events-auto w-full max-w-2xl mx-auto bg-[#0F172A] border border-white/20 rounded-xl overflow-hidden shadow-2xl touch-none"
       >
         <div
+          dir="ltr"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          className="flex items-center justify-between gap-2 px-3 py-2 bg-[#111827] text-white cursor-grab active:cursor-grabbing select-none"
+          className="flex items-center justify-between gap-2 px-3 py-2 bg-[#111827] text-white border-b border-white/15 cursor-grab active:cursor-grabbing select-none"
         >
           <button
             type="button"
             onClick={closeViewer}
-            className="px-2.5 py-1 rounded bg-white text-[#0F172A] text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+            className="relative z-20 !bg-red-600 hover:!bg-red-500 !text-white opacity-100 px-3 py-1 rounded-md text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer shadow"
           >
             <X className="w-3.5 h-3.5" />
             <span>إغلاق</span>
           </button>
 
-          <div className="flex items-center gap-2 min-w-0">
-            <h3 className="text-xs sm:text-sm font-bold truncate">{item.title}</h3>
+          <div className="flex items-center gap-2 min-w-0" dir="rtl">
+            <h3 className="text-xs sm:text-sm font-bold truncate !text-white">
+              {item.title}
+            </h3>
             <GripHorizontal className="w-4 h-4 text-white/70 shrink-0" />
           </div>
         </div>

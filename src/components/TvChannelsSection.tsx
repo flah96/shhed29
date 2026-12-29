@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Maximize2, Search, Tv, X } from 'lucide-react';
+import { Search, Tv, X } from 'lucide-react';
 import {
   fetchPlaylistChannels,
   loadIptvPlaylists,
@@ -190,20 +190,6 @@ export function TvChannelsSection() {
     }
   };
 
-  const handleFullscreen = async () => {
-    const el = playerContainerRef.current || videoRef.current;
-    if (!el) return;
-    try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      } else if (el.requestFullscreen) {
-        await el.requestFullscreen();
-      }
-    } catch {
-      // Ignore fullscreen errors on unsupported devices
-    }
-  };
-
   return (
     <div className="bg-[#F8FAFC] dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-white/15 rounded-2xl p-3 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] dark:border-white/15 pb-3">
@@ -241,43 +227,32 @@ export function TvChannelsSection() {
         </div>
       </div>
 
-      {/* مشغل القناة المحددة */}
+      {/* مشغل القناة المحددة — مثبت عند التمرير */}
       {activeChannel ? (
         <div
           ref={playerContainerRef}
-          className="rounded-xl overflow-hidden bg-[#0F172A] border border-white/15"
+          className="sticky top-14 sm:top-16 z-30 rounded-xl overflow-hidden bg-[#0F172A] border border-white/15 shadow-xl"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#111827] text-white">
             <span className="text-xs sm:text-sm font-bold truncate">
               {activeChannel.name}
             </span>
 
-            <div className="flex items-center gap-1.5">
-              {qualities.length > 0 ? (
-                <select
-                  aria-label="جودة البث"
-                  value={selectedQuality}
-                  onChange={(e) => handleQualityChange(Number(e.target.value))}
-                  className="px-2 py-1 rounded-md bg-[#0F172A] border border-white/20 text-xs font-bold text-white cursor-pointer"
-                >
-                  <option value={-1}>تلقائي</option>
-                  {qualities.map((q) => (
-                    <option key={q.index} value={q.index}>
-                      {q.label}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-
-              <button
-                type="button"
-                onClick={handleFullscreen}
-                aria-label="ملء الشاشة"
-                className="px-2.5 py-1 rounded-md bg-[#0F172A] border border-white/20 text-xs font-bold flex items-center gap-1 cursor-pointer"
+            <div className="flex items-center gap-1.5 shrink-0">
+              <select
+                aria-label="جودة البث"
+                value={selectedQuality}
+                onChange={(e) => handleQualityChange(Number(e.target.value))}
+                disabled={qualities.length <= 1}
+                className="px-2 py-1 rounded-md bg-[#0F172A] border border-white/20 text-xs font-bold text-white cursor-pointer disabled:opacity-80 disabled:cursor-default"
               >
-                <Maximize2 className="w-3.5 h-3.5" />
-                <span>ملء الشاشة</span>
-              </button>
+                <option value={-1}>تلقائي</option>
+                {qualities.map((q) => (
+                  <option key={q.index} value={q.index}>
+                    {q.label}
+                  </option>
+                ))}
+              </select>
 
               <button
                 type="button"
